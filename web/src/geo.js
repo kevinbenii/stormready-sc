@@ -1,0 +1,37 @@
+const R = 6371.0088
+
+export function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = (d) => (d * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(a))
+}
+
+/** Shelters within radiusKm of a point, nearest first. */
+export function sheltersWithin(point, shelters, radiusKm, limit = 5) {
+  return shelters
+    .map((s) => ({ ...s, km: haversineKm(point.lat, point.lng, s.lat, s.lon) }))
+    .filter((s) => s.km <= radiusKm)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, limit)
+}
+
+export const TIER_COLORS = { 'Very high': '#b42318', High: '#e8590c', Moderate: '#f2b705', Low: '#7fb069' }
+
+/** Sequential color for expected declarations per decade (0 → ~2). */
+export function decadeColor(v) {
+  const stops = ['#fff3d6', '#fdd49e', '#fc8d59', '#e34a33', '#b30000']
+  const i = Math.max(0, Math.min(stops.length - 1, Math.floor((v / 2.0) * stops.length)))
+  return stops[i]
+}
+
+/** Saffir-Simpson style color for a wind speed in knots. */
+export function windColor(kt) {
+  if (kt == null) return '#888'
+  if (kt >= 113) return '#7a0177'
+  if (kt >= 96) return '#c51b8a'
+  if (kt >= 64) return '#e8590c'
+  if (kt >= 34) return '#f2b705'
+  return '#4c9be8'
+}

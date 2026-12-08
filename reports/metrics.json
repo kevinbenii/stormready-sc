@@ -1,0 +1,134 @@
+{
+  "task": "P(county has >= 4 FEMA hurricane declarations, 1953-2016)",
+  "n_counties": 2547,
+  "positive_rate": 0.3011385944248135,
+  "created_utc": "2026-12-08T04:58:25+00:00",
+  "model_version": "v0.1",
+  "cv": {
+    "baseline_distance_to_coast": {
+      "all_counties": {
+        "roc_auc": 0.9576879129250107,
+        "pr_auc": 0.8996604476932284,
+        "f1": 0.8199233716475096,
+        "brier": 0.0771968148860861,
+        "n": 2547,
+        "positives": 767
+      },
+      "storm_exposed_only": {
+        "roc_auc": 0.9385264614320306,
+        "pr_auc": 0.899663896754439,
+        "f1": 0.8199233716475096,
+        "brier": 0.09870243710764301,
+        "n": 1992,
+        "positives": 767
+      }
+    },
+    "logistic_regression": {
+      "all_counties": {
+        "roc_auc": 0.961552378301569,
+        "pr_auc": 0.9257388541401281,
+        "f1": 0.8328840970350404,
+        "brier": 0.0691161024755723,
+        "n": 2547,
+        "positives": 767
+      },
+      "storm_exposed_only": {
+        "roc_auc": 0.9459702525077827,
+        "pr_auc": 0.9261118984700247,
+        "f1": 0.8328840970350404,
+        "brier": 0.08836796618729827,
+        "n": 1992,
+        "positives": 767
+      }
+    },
+    "gradient_boosting": {
+      "all_counties": {
+        "roc_auc": 0.9457982362333914,
+        "pr_auc": 0.8786710299512026,
+        "f1": 0.800771208226221,
+        "brier": 0.0809772952154696,
+        "n": 2547,
+        "positives": 767
+      },
+      "storm_exposed_only": {
+        "roc_auc": 0.9264146023468056,
+        "pr_auc": 0.8798198507721036,
+        "f1": 0.800771208226221,
+        "brier": 0.103533194285526,
+        "n": 1992,
+        "positives": 767
+      }
+    }
+  },
+  "sc_holdout": {
+    "baseline_distance_to_coast": {
+      "roc_auc": 0.9505376344086021,
+      "pr_auc": 0.9776576049114932,
+      "f1": 0.8955223880597015,
+      "brier": 0.11254097140343453,
+      "n": 46,
+      "positives": 31
+    },
+    "logistic_regression": {
+      "roc_auc": 0.9376344086021505,
+      "pr_auc": 0.968617544511643,
+      "f1": 0.8985507246376812,
+      "brier": 0.10949088351209237,
+      "n": 46,
+      "positives": 31
+    },
+    "gradient_boosting": {
+      "roc_auc": 0.964516129032258,
+      "pr_auc": 0.9828941782497203,
+      "f1": 0.8857142857142857,
+      "brier": 0.10466669709301071,
+      "n": 46,
+      "positives": 31
+    }
+  },
+  "count_model": {
+    "mae": 1.1466792112349122,
+    "mae_baseline_mean": 2.5298139528942567,
+    "mae_storm_exposed": 1.3646415562837795,
+    "mae_baseline_storm_exposed": 2.5502296616798024
+  },
+  "feature_importance": {
+    "max_wind_100km_kt": 0.1382,
+    "hu_rate_200km": 0.1176,
+    "log_dist_coast_km": 0.0627,
+    "ts_rate_100km": 0.0289,
+    "hu_hours_100km": 0.0075,
+    "ts_rate_200km": 0.0041,
+    "hu_rate_100km": 0.0033,
+    "log_pop": 0.0016,
+    "mh_rate_200km": 0.0004,
+    "mh_rate_100km": 0.0,
+    "landfalls_150km": 0.0
+  },
+  "primary_model": "logistic_regression",
+  "logit_coefficients_standardized": {
+    "hu_rate_200km": 2.21,
+    "ts_rate_100km": -2.204,
+    "max_wind_100km_kt": 2.147,
+    "log_dist_coast_km": -1.56,
+    "hu_hours_100km": 0.763,
+    "hu_rate_100km": -0.59,
+    "ts_rate_200km": 0.492,
+    "log_pop": 0.284,
+    "mh_rate_200km": 0.162,
+    "mh_rate_100km": 0.038,
+    "landfalls_150km": 0.037
+  },
+  "forward_check_sc": {
+    "Ian": {
+      "ia_counties": 3,
+      "roc_auc": 1.0,
+      "ia_counties_in_model_top10": 3
+    },
+    "Helene": {
+      "ia_counties": 29,
+      "roc_auc": 0.087,
+      "ia_counties_in_model_top10": 1
+    }
+  }
+}
