@@ -8,7 +8,7 @@
 - Shipped with pytest and Vitest tests, a one-command rebuild (`make all`, about 10 s) and GitHub Actions CI/CD to GitHub Pages.
 
 ## LinkedIn post (draft)
-I grew up hearing about Hugo. This semester I wanted to know which South Carolina counties are most likely to need hurricane disaster help, and whether a model could tell.
+Which South Carolina counties are most likely to need hurricane disaster help, and can a model tell ahead of time? [Add one line here about why this matters to you.]
 
 So I built StormReady SC 🌀
 • 70+ years of NOAA hurricane tracks, turned into hazard features for every county east of the Rockies
