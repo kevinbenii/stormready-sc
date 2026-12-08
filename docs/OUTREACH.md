@@ -8,7 +8,7 @@
 - Shipped with pytest and Vitest tests, a one-command rebuild (`make all`, about 10 s) and GitHub Actions CI/CD to GitHub Pages.
 
 ## LinkedIn post (draft)
-Which South Carolina counties are most likely to need hurricane disaster help, and can a model tell ahead of time? [Add one line here about why this matters to you.]
+Which South Carolina counties are most likely to need hurricane disaster help, and can a model tell ahead of time? I first worked on this problem in my Hurricane Relief Management System, which helped people find the nearest shelter. This time I wanted the data and the model behind it.
 
 So I built StormReady SC 🌀
 • 70+ years of NOAA hurricane tracks, turned into hazard features for every county east of the Rockies
