@@ -11,7 +11,7 @@ to need hurricane disaster response, and where people can get to shelter. Public
 - [x] Trained, validated model: baseline vs logistic vs gradient boosting, leave-states-out CV, SC holdout, out-of-time check (Ian, Helene)
 - [x] React + Leaflet dashboard: risk choropleth, historical tracks, county panel, nearest-shelter finder, model card
 - [x] Tests (pytest + vitest), CI workflow, GitHub Pages deploy workflow
-- [ ] Live demo URL (needs the GitHub repo + Pages turned on)
+- [x] Live demo: https://kevinbenii.github.io/stormready-sc/
 
 Out of scope for the MVP: real-time forecasts, storm surge modeling, user accounts, a backend API.
 
@@ -31,7 +31,7 @@ Out of scope for the MVP: real-time forecasts, storm surge modeling, user accoun
 | M1 | Data pipeline + SQLite + SQL queries | done | — |
 | M2 | Model v0.1 + metrics report | done | — |
 | M3 | Dashboard v0.1 + tests + CI | done | — |
-| M4 | Push to GitHub, enable Pages, live URL in README | waiting on repo approval | 30 min |
+| M4 | Push to GitHub, enable Pages, live URL in README | done | — |
 | M5 | Refresh from official sources (`make fetch-official`), add HURDAT2 2024 | next | 1–2 h |
 | M6 | v0.2 model: rainfall + elevation + FEMA flood-zone features, re-run Helene check | next | 1–2 weekends |
 | M7 | Real shelter roster (SCEMD / county EMs) with capacity; capacity vs population-at-risk gap analysis | next | 1 weekend |

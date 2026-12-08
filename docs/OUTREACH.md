@@ -20,5 +20,5 @@ The part I learned the most from was where it failed. The model ranked Charlesto
 
 Also, distance to the coast alone gets you most of the way. Being honest about your baseline matters.
 
-Code + demo: [link]
+Live demo: https://kevinbenii.github.io/stormready-sc/ · Code: https://github.com/kevinbenii/stormready-sc
 #GIS #MachineLearning #DataAnalytics #SouthCarolina #HurricanePreparedness #UofSC

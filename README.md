@@ -2,7 +2,7 @@
 
 **Hurricane risk and shelter planning for South Carolina's 46 counties.** StormReady SC turns 70+ years of NOAA hurricane tracks into county-level hazard features, stores them in SQL, trains and validates a model of which counties face a high hurricane-disaster burden, and serves the results in a React + Leaflet map with a nearest-shelter finder.
 
-> Live demo: _coming soon (GitHub Pages)_ · Stack: Python, pandas, scikit-learn, SQLite/SQL, React, Leaflet, Vite, GitHub Actions
+> **Live demo: [kevinbenii.github.io/stormready-sc](https://kevinbenii.github.io/stormready-sc/)** · Stack: Python, pandas, scikit-learn, SQLite/SQL, React, Leaflet, Vite, GitHub Actions
 
 ![dashboard](docs/screenshot.png)
 
