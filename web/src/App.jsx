@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
+import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
 import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
-const SC_CENTER = [33.75, -80.9]
+const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
 const FEATURED = ['AL111989', 'AL141954', 'AL081959', 'AL081999', 'AL142016', 'AL062018', 'AL052019', 'AL092022', 'AL102023']
 
-function useJson(name) {
+function useJson(name, onError) {
   const [d, setD] = useState(null)
   useEffect(() => {
-    fetch(`${DATA}/${name}`).then((r) => r.json()).then(setD)
-  }, [name])
+    fetch(`${DATA}/${name}`)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json() })
+      .then(setD)
+      .catch(() => onError(true))
+  }, [name, onError])
   return d
 }
 
@@ -23,10 +27,11 @@ const fmt = (n) => (n == null ? '—' : n.toLocaleString())
 const pct = (x) => `${(x * 100).toFixed(0)}%`
 
 export default function App() {
-  const counties = useJson('sc_counties.geojson')
-  const storms = useJson('storms.json')
-  const shelters = useJson('shelters.json')
-  const metrics = useJson('metrics.json')
+  const [error, setError] = useState(false)
+  const counties = useJson('sc_counties.geojson', setError)
+  const storms = useJson('storms.json', setError)
+  const shelters = useJson('shelters.json', setError)
+  const metrics = useJson('metrics.json', setError)
 
   const [colorBy, setColorBy] = useState('tier')
   const [selected, setSelected] = useState(null)
@@ -49,7 +54,7 @@ export default function App() {
     const p = f.properties
     const fill = colorBy === 'tier' ? TIER_COLORS[p.risk_tier] : decadeColor(p.exp_decl_decade)
     const isSel = selected?.fips === p.fips
-    return { fillColor: fill, fillOpacity: 0.62, color: isSel ? '#111' : '#fff', weight: isSel ? 2.5 : 0.8 }
+    return { fillColor: fill, fillOpacity: isSel ? 0.85 : 0.68, color: isSel ? '#0f172a' : '#ffffff', weight: isSel ? 3 : 0.9 }
   }
   const onEach = (f, layer) => {
     layer.on({ click: () => setSelected(f.properties) })
@@ -71,145 +76,193 @@ export default function App() {
   const m = metrics?.cv?.[metrics?.primary_model]?.all_counties
   const b = metrics?.cv?.baseline_distance_to_coast?.all_counties
 
+  const loading = !counties || !metrics
+  const tabs = [['county', 'County'], ['shelters', 'Nearest shelter'], ['model', 'Model card']]
+
   return (
-    <div className="app">
-      <aside className="side">
-        <header>
-          <h1>StormReady SC</h1>
-          <p className="sub">Hurricane risk and shelter planning for South Carolina's 46 counties, from 70+ years of NOAA storm tracks and FEMA disaster history.</p>
-        </header>
+    <div className="kb kb-root sr" data-kb-project="stormready">
+      <a className="kb-skip" href="#panel">Skip to controls</a>
+      <KbHeader project="stormready" full />
+      <div className="sr-app">
+        <div className="sr-top">
+          <section className="sr-intro">
+            <span className="kb-eyebrow">GIS + machine learning</span>
+            <h1 className="kb-title">Hurricane risk &amp; shelter planning for South Carolina</h1>
+            <p className="sr-lede">County-level risk for all 46 counties from 70+ years of NOAA storm tracks and FEMA disaster history.</p>
+          </section>
 
-        {scTotals && (
-          <div className="kpis">
-            <div><b>{pct((scTotals.by['Very high'] || 0) / scTotals.total)}</b><span>of residents in very-high-risk counties</span></div>
-            <div><b>{storms?.length ?? '—'}</b><span>storms within 150 km since 1950</span></div>
-            <div><b>{m ? m.roc_auc.toFixed(2) : '—'}</b><span>model ROC-AUC (held-out states)</span></div>
+          <div className="kb-kpis sr-kpis" aria-live="polite">
+            {scTotals ? (
+              <>
+                <div className="kb-kpi"><b className="kb-kpi__value">{pct((scTotals.by['Very high'] || 0) / scTotals.total)}</b><span className="kb-kpi__label">of residents live in very-high-risk counties</span></div>
+                <div className="kb-kpi"><b className="kb-kpi__value">{storms?.length ?? '—'}</b><span className="kb-kpi__label">storms within 150 km since 1950</span></div>
+                <div className="kb-kpi"><b className="kb-kpi__value">{m ? m.roc_auc.toFixed(2) : '—'}</b><span className="kb-kpi__label">ROC-AUC on held-out states</span></div>
+              </>
+            ) : [0, 1, 2].map((i) => <div key={i} className="kb-kpi"><div className="kb-skeleton" style={{ height: 28, width: '55%' }} /><div className="kb-skeleton" style={{ height: 12, marginTop: 8 }} /></div>)}
           </div>
-        )}
+        </div>
+        <main className="sr-map" aria-label="Map of South Carolina counties">
+          {loading && !error && <div className="sr-map__overlay"><span className="kb-spinner" /> Loading county and storm data…</div>}
+          {error && <div className="sr-map__overlay"><div className="kb-callout kb-callout--bad">Could not load the map data. Refresh to try again.</div></div>}
+          <MapContainer bounds={SC_BOUNDS} boundsOptions={{ padding: [8, 8] }} zoomSnap={0.25} minZoom={5} zoomControl={false} style={{ height: '100%', width: '100%' }}>
+            <ZoomControl position="topright" />
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+            {counties && <GeoJSON key={colorBy + (selected?.fips || '')} data={counties} style={style} onEachFeature={onEach} />}
+            {showAll && storms?.map((s) => (
+              <Polyline key={s.id} positions={s.track.map(([a, b]) => [a, b])} pathOptions={{ color: '#1e3a5f', weight: 1, opacity: 0.22 }} />
+            ))}
+            {storm && storm.track.slice(1).map((p, i) => (
+              <Polyline key={i} positions={[storm.track[i].slice(0, 2), p.slice(0, 2)]} pathOptions={{ color: windColor(p[2]), weight: 4.5, lineCap: 'round' }}>
+                <Tooltip sticky>{storm.name} {storm.year}: {p[2]} kt</Tooltip>
+              </Polyline>
+            ))}
+            {tab === 'shelters' && shelters?.map((s) => (
+              <CircleMarker key={s.shelter_id} center={[s.lat, s.lon]} radius={4} pathOptions={{ color: '#fff', weight: 1.5, fillColor: '#0369a1', fillOpacity: 0.95 }}>
+                <Tooltip>{s.name}</Tooltip>
+              </CircleMarker>
+            ))}
+            {tab === 'shelters' && pick && (
+              <>
+                <Circle center={pick} radius={radius * 1000} pathOptions={{ color: '#0369a1', weight: 1.5, fillOpacity: 0.07 }} />
+                <CircleMarker center={pick} radius={7} pathOptions={{ color: '#0f172a', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }} />
+                {nearby.map((s) => <Polyline key={s.shelter_id} positions={[pick, [s.lat, s.lon]]} pathOptions={{ color: '#0369a1', dashArray: '4 5', weight: 1.75 }} />)}
+              </>
+            )}
+            <ClickToPick onPick={(ll) => { if (tab === 'shelters') setPick(ll) }} />
+          </MapContainer>
+          <div className="sr-legend kb-card kb-card--pad-sm" aria-label="Map legend">
+            <span className="sr-legend__title">{colorBy === 'tier' ? 'County risk tier' : 'FEMA declarations / decade'}</span>
+            <Legend colorBy={colorBy} />
+            {storm && <WindLegend />}
+          </div>
+        </main>
 
-        <section>
-          <h2>Map layers</h2>
-          <label className="row">Color counties by
-            <select value={colorBy} onChange={(e) => setColorBy(e.target.value)}>
-              <option value="tier">Risk tier (model probability)</option>
-              <option value="decade">Expected FEMA declarations / decade</option>
-            </select>
-          </label>
-          <label className="row">Storm track
-            <select value={stormId} onChange={(e) => setStormId(e.target.value)}>
-              <option value="">None</option>
-              {stormList.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} ({s.year}) · {s.peak_near_sc_kt} kt near SC</option>
-              ))}
-            </select>
-          </label>
-          <label className="check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all {storms?.length} historical tracks</label>
-          <Legend colorBy={colorBy} />
-        </section>
+        <aside className="sr-panel" id="panel">
+          <section className="kb-card kb-card--pad-sm sr-controls">
+            <h2 className="kb-section-title">Map layers</h2>
+            <label className="kb-field">Color counties by
+              <select className="kb-select" value={colorBy} onChange={(e) => setColorBy(e.target.value)}>
+                <option value="tier">Risk tier (model probability)</option>
+                <option value="decade">Expected FEMA declarations / decade</option>
+              </select>
+            </label>
+            <label className="kb-field">Storm track
+              <select className="kb-select" value={stormId} onChange={(e) => setStormId(e.target.value)}>
+                <option value="">None</option>
+                {stormList.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name} ({s.year}) · {s.peak_near_sc_kt} kt near SC</option>
+                ))}
+              </select>
+            </label>
+            <label className="kb-check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all {storms?.length ?? ''} historical tracks</label>
+          </section>
 
-        <nav className="tabs">
-          {['county', 'shelters', 'model'].map((t) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-              {t === 'county' ? 'County' : t === 'shelters' ? 'Nearest shelter' : 'Model card'}
-            </button>
-          ))}
-        </nav>
+          <div className="kb-tabs" role="tablist" aria-label="Details">
+            {tabs.map(([t, label]) => (
+              <button key={t} role="tab" id={`tab-${t}`} aria-selected={tab === t} aria-controls="tabpanel" onClick={() => setTab(t)}>{label}</button>
+            ))}
+          </div>
 
-        {tab === 'county' && (
-          <section>
-            {!selected && <p className="hint">Click a county on the map.</p>}
-            {selected && (
-              <div className="county">
-                <h3>{selected.name} County <span className="pill" style={{ background: TIER_COLORS[selected.risk_tier] }}>{selected.risk_tier}</span></h3>
-                <table>
+          <section id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="sr-tabpanel kb-fade-in" key={tab}>
+            {tab === 'county' && !selected && (
+              <div className="kb-empty">
+                <div className="kb-empty__icon" aria-hidden="true">⌖</div>
+                <p className="kb-empty__title">Pick a county</p>
+                <p>Tap any county on the map to see its risk score, storm history and strongest nearby hurricanes.</p>
+              </div>
+            )}
+            {tab === 'county' && selected && (
+              <div className="kb-card kb-card--pad-sm">
+                <div className="sr-county__head">
+                  <h3 className="kb-card__title">{selected.name} County</h3>
+                  <span className="sr-tier" style={{ '--tier': TIER_COLORS[selected.risk_tier] }}>{selected.risk_tier} risk</span>
+                </div>
+                <div className="sr-prob" aria-label={`Model probability ${pct(selected.risk_prob)}`}>
+                  <div className="sr-prob__bar"><span style={{ width: pct(selected.risk_prob), background: TIER_COLORS[selected.risk_tier] }} /></div>
+                  <span className="num"><b>{pct(selected.risk_prob)}</b> probability of high disaster burden</span>
+                </div>
+                <table className="kb-table sr-table">
                   <tbody>
-                    <tr><td>Population</td><td>{fmt(selected.population)}</td></tr>
-                    <tr><td>Model probability of high disaster burden</td><td>{pct(selected.risk_prob)}</td></tr>
-                    <tr><td>Expected FEMA hurricane declarations / decade</td><td>{selected.exp_decl_decade}</td></tr>
-                    <tr><td>Actual FEMA hurricane declarations, 1953–2016</td><td>{selected.fema_hurricane_decl ?? '—'}</td></tr>
-                    <tr><td>Distance to coast</td><td>{selected.dist_coast_km} km</td></tr>
-                    <tr><td>Tropical storms within 100 km (1953–2023)</td><td>{selected.ts_storms_100km}</td></tr>
-                    <tr><td>Hurricanes within 100 km</td><td>{selected.hu_storms_100km}</td></tr>
-                    <tr><td>Major hurricanes within 200 km</td><td>{selected.mh_storms_200km}</td></tr>
+                    <tr><td>Population</td><td className="num">{fmt(selected.population)}</td></tr>
+                    <tr><td>Expected FEMA hurricane declarations / decade</td><td className="num">{selected.exp_decl_decade}</td></tr>
+                    <tr><td>Actual FEMA hurricane declarations, 1953–2016</td><td className="num">{selected.fema_hurricane_decl ?? '—'}</td></tr>
+                    <tr><td>Distance to coast</td><td className="num">{selected.dist_coast_km} km</td></tr>
+                    <tr><td>Tropical storms within 100 km (1953–2023)</td><td className="num">{selected.ts_storms_100km}</td></tr>
+                    <tr><td>Hurricanes within 100 km</td><td className="num">{selected.hu_storms_100km}</td></tr>
+                    <tr><td>Major hurricanes within 200 km</td><td className="num">{selected.mh_storms_200km}</td></tr>
                   </tbody>
                 </table>
-                <h4>Strongest hurricanes within 100 km</h4>
-                {selected.top_storms.length === 0 && <p className="hint">None at hurricane strength in the record.</p>}
-                <ul className="storms">
+                <h4 className="kb-section-title sr-subhead">Strongest hurricanes within 100 km</h4>
+                {selected.top_storms.length === 0 && <p className="sr-hint">None at hurricane strength in the record.</p>}
+                <ul className="sr-list">
                   {selected.top_storms.map((s) => (
-                    <li key={s.name + s.year}>{s.name} {s.year} · {s.wind_kt} kt · {s.km} km away</li>
+                    <li key={s.name + s.year}><span><b>{s.name}</b> {s.year}</span><span className="kb-pill kb-pill--neutral num">{s.wind_kt} kt · {s.km} km</span></li>
                   ))}
                 </ul>
               </div>
             )}
-          </section>
-        )}
 
-        {tab === 'shelters' && (
-          <section>
-            <p className="hint">Click anywhere on the map to find the nearest shelters.</p>
-            <label className="row">Search radius: <b>{radius} km</b>
-              <input type="range" min="10" max="150" step="5" value={radius} onChange={(e) => setRadius(+e.target.value)} />
-            </label>
-            {pick && nearby.length === 0 && <p>No shelters within {radius} km. Widen the radius.</p>}
-            <ol className="storms">
-              {nearby.map((s) => <li key={s.shelter_id}>{s.name} · {s.km.toFixed(1)} km{s.capacity ? ` · cap ${s.capacity}` : ''}</li>)}
-            </ol>
-            {shelters?.[0]?.source === 'placeholder' && (
-              <p className="warn">Shelter points are placeholders (one planning hub per county) until the live FEMA National Shelter System feed is connected.</p>
+            {tab === 'shelters' && (
+              <div className="kb-card kb-card--pad-sm kb-stack">
+                <label className="kb-field">Search radius <b className="sr-radius num">{radius} km</b>
+                  <input className="kb-range" type="range" min="10" max="150" step="5" value={radius} onChange={(e) => setRadius(+e.target.value)} />
+                </label>
+                {!pick && (
+                  <div className="kb-empty">
+                    <div className="kb-empty__icon" aria-hidden="true">⌂</div>
+                    <p className="kb-empty__title">Drop a pin</p>
+                    <p>Tap anywhere on the map to list the closest shelters within {radius} km.</p>
+                  </div>
+                )}
+                {pick && nearby.length === 0 && <div className="kb-callout kb-callout--warn">No shelters within {radius} km. Widen the radius.</div>}
+                {nearby.length > 0 && (
+                  <ol className="sr-list sr-list--numbered">
+                    {nearby.map((s) => <li key={s.shelter_id}><span>{s.name}</span><span className="kb-pill num">{s.km.toFixed(1)} km{s.capacity ? ` · cap ${s.capacity}` : ''}</span></li>)}
+                  </ol>
+                )}
+                {shelters?.[0]?.source === 'placeholder' && (
+                  <div className="kb-callout kb-callout--warn">Shelter points are placeholders (one planning hub per county) until the live FEMA National Shelter System feed is connected.</div>
+                )}
+              </div>
+            )}
+
+            {tab === 'model' && metrics && (
+              <div className="kb-card kb-card--pad-sm sr-model">
+                <p><b>Question.</b> Will a county face a high hurricane-disaster burden (4+ FEMA hurricane declarations)?</p>
+                <p><b>Inputs.</b> NOAA HURDAT2 storm exposure (counts and intensity within 100/200 km), distance to coast, population. FEMA history is the label only.</p>
+                <p><b>Validation.</b> 5-fold leave-states-out on {fmt(metrics.n_counties)} counties east of 100°W; South Carolina also held out entirely.</p>
+                <div className="kb-table-wrap">
+                  <table className="kb-table">
+                    <thead><tr><th>Metric</th><th className="num">Model</th><th className="num">Coast baseline</th></tr></thead>
+                    <tbody>
+                      <tr><td>ROC-AUC</td><td className="num"><b>{m.roc_auc.toFixed(3)}</b></td><td className="num">{b.roc_auc.toFixed(3)}</td></tr>
+                      <tr><td>PR-AUC</td><td className="num"><b>{m.pr_auc.toFixed(3)}</b></td><td className="num">{b.pr_auc.toFixed(3)}</td></tr>
+                      <tr><td>Brier (lower is better)</td><td className="num"><b>{m.brier.toFixed(3)}</b></td><td className="num">{b.brier.toFixed(3)}</td></tr>
+                      <tr><td>F1</td><td className="num"><b>{m.f1.toFixed(3)}</b></td><td className="num">{b.f1.toFixed(3)}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                {metrics.forward_check_sc && (
+                  <div className="kb-callout kb-callout--accent"><span><b>Out-of-time check.</b> Hurricane Ian 2022: {metrics.forward_check_sc.Ian.ia_counties_in_model_top10}/{metrics.forward_check_sc.Ian.ia_counties} housing-aid counties were in the model's top 10. Hurricane Helene 2024 hit the Upstate inland and the model missed it (AUC {metrics.forward_check_sc.Helene.roc_auc}), which is why v0.2 adds rainfall and terrain.</span></div>
+                )}
+              </div>
             )}
           </section>
-        )}
+          <p className="sr-disclaimer">Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning demo, not an evacuation order or official forecast; provided as is, without warranty. In an emergency follow SCEMD and local officials.</p>
+        </aside>
+      </div>
+      <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
+        note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
+    </div>
+  )
+}
 
-        {tab === 'model' && metrics && (
-          <section className="model">
-            <p><b>Question:</b> will a county face a high hurricane-disaster burden (4+ FEMA hurricane declarations)?</p>
-            <p><b>Inputs:</b> NOAA HURDAT2 storm exposure (counts and intensity within 100/200 km), distance to coast, population. FEMA history is the label only.</p>
-            <p><b>Validation:</b> 5-fold leave-states-out on {fmt(metrics.n_counties)} counties east of 100°W; South Carolina also held out entirely.</p>
-            <table>
-              <thead><tr><th></th><th>Model</th><th>Coast-distance baseline</th></tr></thead>
-              <tbody>
-                <tr><td>ROC-AUC</td><td>{m.roc_auc.toFixed(3)}</td><td>{b.roc_auc.toFixed(3)}</td></tr>
-                <tr><td>PR-AUC</td><td>{m.pr_auc.toFixed(3)}</td><td>{b.pr_auc.toFixed(3)}</td></tr>
-                <tr><td>Brier (lower is better)</td><td>{m.brier.toFixed(3)}</td><td>{b.brier.toFixed(3)}</td></tr>
-                <tr><td>F1</td><td>{m.f1.toFixed(3)}</td><td>{b.f1.toFixed(3)}</td></tr>
-              </tbody>
-            </table>
-            {metrics.forward_check_sc && (
-              <p><b>Out-of-time check:</b> Hurricane Ian 2022, {metrics.forward_check_sc.Ian.ia_counties_in_model_top10}/{metrics.forward_check_sc.Ian.ia_counties} housing-aid counties were in the model's top 10. Hurricane Helene 2024 hit the Upstate inland and the model missed it (AUC {metrics.forward_check_sc.Helene.roc_auc}), which is why v0.2 adds rainfall and terrain.</p>
-            )}
-          </section>
-        )}
-        <footer>Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning demo, not an evacuation order or official forecast; provided as is, without warranty. In an emergency follow SCEMD and local officials. <a href="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md">Terms &amp; data licenses</a></footer>
-      </aside>
-
-      <main className="map">
-        <MapContainer center={SC_CENTER} zoom={7} minZoom={5} style={{ height: '100%', width: '100%' }}>
-          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
-          {counties && <GeoJSON key={colorBy + (selected?.fips || '')} data={counties} style={style} onEachFeature={onEach} />}
-          {showAll && storms?.map((s) => (
-            <Polyline key={s.id} positions={s.track.map(([a, b]) => [a, b])} pathOptions={{ color: '#3b5b92', weight: 1, opacity: 0.25 }} />
-          ))}
-          {storm && storm.track.slice(1).map((p, i) => (
-            <Polyline key={i} positions={[storm.track[i].slice(0, 2), p.slice(0, 2)]} pathOptions={{ color: windColor(p[2]), weight: 4 }}>
-              <Tooltip sticky>{storm.name} {storm.year}: {p[2]} kt</Tooltip>
-            </Polyline>
-          ))}
-          {tab === 'shelters' && shelters?.map((s) => (
-            <CircleMarker key={s.shelter_id} center={[s.lat, s.lon]} radius={4} pathOptions={{ color: '#1d4ed8', fillOpacity: 0.8 }}>
-              <Tooltip>{s.name}</Tooltip>
-            </CircleMarker>
-          ))}
-          {tab === 'shelters' && pick && (
-            <>
-              <Circle center={pick} radius={radius * 1000} pathOptions={{ color: '#1d4ed8', weight: 1, fillOpacity: 0.06 }} />
-              <CircleMarker center={pick} radius={6} pathOptions={{ color: '#111', fillColor: '#fff', fillOpacity: 1 }} />
-              {nearby.map((s) => <Polyline key={s.shelter_id} positions={[pick, [s.lat, s.lon]]} pathOptions={{ color: '#1d4ed8', dashArray: '4 4', weight: 1.5 }} />)}
-            </>
-          )}
-          <ClickToPick onPick={(ll) => { if (tab === 'shelters') setPick(ll) }} />
-        </MapContainer>
-      </main>
+const WIND = [['Tropical depression', '#4c9be8'], ['Tropical storm', '#f2b705'], ['Hurricane 1–2', '#e8590c'], ['Major 3', '#c51b8a'], ['Major 4–5', '#7a0177']]
+function WindLegend() {
+  return (
+    <div className="sr-legend__wind">
+      <span className="sr-legend__title">Storm wind</span>
+      <div className="sr-swatches">{WIND.map(([k, c]) => <span key={k}><i style={{ background: c, height: 4, borderRadius: 2 }} />{k}</span>)}</div>
     </div>
   )
 }
@@ -217,15 +270,14 @@ export default function App() {
 function Legend({ colorBy }) {
   if (colorBy === 'tier') {
     return (
-      <div className="legend">
+      <div className="sr-swatches">
         {Object.entries(TIER_COLORS).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k}</span>)}
       </div>
     )
   }
   return (
-    <div className="legend">
+    <div className="sr-swatches">
       {[0.2, 0.6, 1.0, 1.4, 1.8].map((v) => <span key={v}><i style={{ background: decadeColor(v) }} />{v}</span>)}
-      <span className="hint">declarations per decade</span>
     </div>
   )
 }

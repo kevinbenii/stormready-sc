@@ -31,4 +31,5 @@ No FEMA, NOAA, Census or State of South Carolina endorsement is implied.
 ## Third-party software
 React and React DOM (MIT), Leaflet (BSD-2-Clause), react-leaflet (Hippocratic License 2.1), Vite (MIT), Vitest (MIT), NumPy (BSD-3), pandas (BSD-3), scikit-learn (BSD-3),
 requests (Apache-2.0), pytest (MIT). Full texts ship in each package.
+Inter typeface (SIL Open Font License 1.1, self-hosted; license text in `web/src/kb/fonts/OFL-Inter.txt`). GitHub mark from Octicons (MIT).
 
