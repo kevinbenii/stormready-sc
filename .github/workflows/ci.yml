@@ -1,5 +1,6 @@
 name: ci
 on: [push, pull_request]
+permissions: { contents: read }
 jobs:
   pipeline:
     runs-on: ubuntu-latest
@@ -13,3 +14,22 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: cd web && npm ci && npm test && npm run build
+      - run: node scripts/check_dist_security.mjs web/dist   # CSP, no external scripts, no source maps, no secrets
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # scan the whole history for secrets
+      - name: Secret scan (gitleaks)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks git --redact --no-banner -v .
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Python dependency audit
+        run: pip install pip-audit && pip-audit -r requirements.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: npm dependency audit
+        run: cd web && npm audit --audit-level=high
