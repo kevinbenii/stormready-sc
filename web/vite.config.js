@@ -8,7 +8,7 @@ export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'", // Leaflet positions tiles with inline styles
-  "img-src 'self' data: https://*.basemaps.cartocdn.com",
+  "img-src 'self' data: https://tile.openstreetmap.org",
   "connect-src 'self'",
   "font-src 'self'",
   "object-src 'none'",

@@ -11,8 +11,8 @@ the National Hurricane Center and local officials. The software and data are pro
 
 ## Privacy
 The dashboard is a static site. It has no accounts, cookies, analytics or server, and it
-sends nothing you do to the author. Your browser requests map tiles from CARTO's CDN,
-which sees your IP address like any website does (CARTO privacy policy applies).
+sends nothing you do to the author. Your browser requests map tiles from the OpenStreetMap tile servers,
+which see your IP address like any website does (OSMF privacy policy applies).
 
 ## Code license
 See `LICENSE`. Code by Kevin Beni, all rights reserved unless a separate license is agreed.
@@ -24,7 +24,7 @@ See `LICENSE`. Code by Kevin Beni, all rights reserved unless a separate license
 | Disaster declarations | FEMA (OpenFEMA) | Public domain; OpenFEMA terms ask you not to imply FEMA endorsement | Copies via public GitHub mirrors; `make fetch-official` refreshes from OpenFEMA |
 | County boundaries, population | US Census Bureau | Public domain | v0.1 copy via plotly/datasets (MIT) |
 | Coastline | Natural Earth | Public domain | |
-| Map tiles | © OpenStreetMap contributors, © CARTO | OSM data: ODbL 1.0; CARTO basemaps under CARTO's terms | Attribution shown on the map |
+| Map tiles | © OpenStreetMap contributors | OSM data: ODbL 1.0; tiles under the OSMF tile usage policy | Attribution shown on the map |
 
 No FEMA, NOAA, Census or State of South Carolina endorsement is implied.
 
