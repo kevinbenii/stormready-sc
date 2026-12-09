@@ -16,7 +16,7 @@ jobs:
         with: { node-version: "22" }
       - run: cd web && npm ci && npm run build
       - run: node scripts/check_dist_security.mjs web/dist
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: web/dist }
   deploy:
     needs: build
