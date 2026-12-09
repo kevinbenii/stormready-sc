@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -39,4 +39,26 @@ describe('escapeHtml (tooltip XSS guard)', () => {
     expect(escapeHtml(`"'&`)).toBe('&quot;&#39;&amp;')
   })
   it('handles null', () => expect(escapeHtml(null)).toBe(''))
+})
+
+describe('countiesToCsv', () => {
+  const features = [
+    { properties: { fips: '45001', name: 'Low "One"', risk_prob: 0.1, risk_tier: 'Low', population: 100 } },
+    { properties: { fips: '45019', name: '=HYPERLINK("x")', risk_prob: 0.9, risk_tier: 'Very high', population: 400000 } },
+  ]
+  it('writes a header and sorts by risk, highest first', () => {
+    const lines = countiesToCsv(features).trim().split('\r\n')
+    expect(lines).toHaveLength(3)
+    expect(lines[0].startsWith('"FIPS","County"')).toBe(true)
+    expect(lines[1].startsWith('"45019"')).toBe(true)
+  })
+  it('escapes quotes and neutralises formulas', () => {
+    const csv = countiesToCsv(features)
+    expect(csv).toContain('"Low ""One"""')
+    expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
+    expect(csvCell(-5)).toBe('-5')
+    expect(csvCell('-cmd')).toBe(`"'-cmd"`)
+    expect(csvCell(null)).toBe('')
+    expect(csvCell(NaN)).toBe('')
+  })
 })

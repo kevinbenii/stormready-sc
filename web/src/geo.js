@@ -40,3 +40,29 @@ export function windColor(kt) {
 export function escapeHtml(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 }
+
+export const CSV_COLUMNS = [
+  ['fips', 'FIPS'], ['name', 'County'], ['population', 'Population'], ['risk_tier', 'Risk tier'],
+  ['risk_prob', 'Model probability'], ['exp_decl_decade', 'Expected FEMA declarations per decade'],
+  ['fema_hurricane_decl', 'FEMA hurricane declarations 1953-2016'], ['dist_coast_km', 'Distance to coast (km)'],
+  ['ts_storms_100km', 'Tropical storms within 100 km'], ['hu_storms_100km', 'Hurricanes within 100 km'],
+  ['mh_storms_200km', 'Major hurricanes within 200 km'], ['max_wind_100km_kt', 'Max wind within 100 km (kt)'],
+]
+
+/** One CSV cell: quoted, and text that a spreadsheet would run as a formula is neutralised. */
+export function csvCell(v) {
+  if (v == null) return ''
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : ''
+  let s = String(v)
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+  return `"${s.replace(/"/g, '""')}"`
+}
+
+/** County risk table as CSV text, highest model probability first. */
+export function countiesToCsv(features) {
+  const rows = features
+    .map((f) => f.properties)
+    .sort((a, b) => (b.risk_prob ?? 0) - (a.risk_prob ?? 0))
+    .map((p) => CSV_COLUMNS.map(([k]) => csvCell(p[k])).join(','))
+  return [CSV_COLUMNS.map(([, h]) => csvCell(h)).join(','), ...rows].join('\r\n') + '\r\n'
+}

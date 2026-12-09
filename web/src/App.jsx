@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -25,6 +25,18 @@ function ClickToPick({ onPick }) {
 
 const fmt = (n) => (n == null ? '—' : n.toLocaleString())
 const pct = (x) => `${(x * 100).toFixed(0)}%`
+
+function downloadCsv(counties) {
+  const blob = new Blob([countiesToCsv(counties.features)], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'stormready-sc-county-risk.csv'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 export default function App() {
   const [error, setError] = useState(false)
@@ -155,6 +167,9 @@ export default function App() {
               </select>
             </label>
             <label className="kb-check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all {storms?.length ?? ''} historical tracks</label>
+            <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties} onClick={() => downloadCsv(counties)}>
+              Download county risk table (CSV)
+            </button>
           </section>
 
           <div className="kb-tabs" role="tablist" aria-label="Details">
