@@ -61,3 +61,18 @@ export function KbFooter({ project, legalHref, note }) {
     </footer>
   )
 }
+
+export function KbBar({ project }) {
+  const p = PROJECTS.find((x) => x.id === project)
+  return (
+    <div className="kb-bar">
+      <div className="kb-bar__inner">
+        <a href={HOME}><span className="kb-mark" aria-hidden="true">KB</span>Kevin Beni · Portfolio</a>
+        <nav className="kb-bar__links" aria-label="Portfolio">
+          <a href={`${HOME}#projects`}>All projects</a>
+          <a href={p?.repo || GITHUB} rel="noopener"><GitHubIcon />Source</a>
+        </nav>
+      </div>
+    </div>
+  )
+}

@@ -250,3 +250,27 @@
 .kb .leaflet-control-zoom a { width: 36px !important; height: 36px !important; line-height: 36px !important; color: var(--kb-ink) !important; }
 .kb .leaflet-tooltip { border: 0; border-radius: var(--kb-r-sm); box-shadow: var(--kb-shadow); padding: 6px 10px; font-size: var(--kb-text-sm); color: var(--kb-ink); }
 .kb .leaflet-control-attribution { font-size: 10px; background: rgba(255,255,255,.85) !important; border-top-left-radius: 6px; }
+
+/* Buttons and pills placed inside the dark header */
+.kb-nav button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.08); color: #fff; font: 500 var(--kb-text-sm) var(--kb-font); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.kb-nav button:hover { background: rgba(255,255,255,.14); }
+.kb-nav .kb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: var(--kb-text-xs); font-weight: 600;
+  color: #fff; background: color-mix(in srgb, var(--kb-accent) 45%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kb-accent) 70%, white); white-space: nowrap; }
+@media (max-width: 640px) { .kb-nav .kb-chip { display: none; } }
+
+/* Slim portfolio bar for projects that keep their own product header (e.g. K-AI) */
+.kb-bar { background: var(--kb-night); color: var(--kb-on-night-muted); font: 500 12px/1 var(--kb-font); border-bottom: 1px solid rgba(255,255,255,.06); }
+.kb-bar__inner { max-width: var(--kb-max); margin: 0 auto; padding: 0 var(--kb-s4); height: 34px; display: flex; align-items: center; gap: 10px; }
+.kb-bar a { color: var(--kb-on-night-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.kb-bar a:hover { color: #fff; }
+.kb-bar .kb-mark { width: 20px; height: 20px; border-radius: 6px; font-size: 9px; }
+.kb-bar__links { margin-left: auto; display: flex; gap: 16px; }
+.kb-bar svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Project colour dots as classes (for pages whose CSP forbids inline styles) */
+.kb-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.kb-dot--stormready { background: #0369a1; } .kb-dot--pitchperfect { background: #6d28d9; } .kb-dot--shoplens { background: #047857; }
+.kb-dot--carematch { background: #be123c; } .kb-dot--twibridge { background: #b45309; } .kb-dot--kai { background: #4338ca; } .kb-dot--chores { background: #0f766e; }
+.kb-footer .kb-dot { filter: saturate(1.2) brightness(1.35); }
+.kb-header--static { position: relative; }
