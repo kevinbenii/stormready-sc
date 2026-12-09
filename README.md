@@ -1,6 +1,6 @@
 # StormReady SC
 
-[![CI](https://github.com/kevinbenii/stormready-sc/actions/workflows/ci.yml/badge.svg)](https://github.com/kevinbenii/stormready-sc/actions/workflows/ci.yml) [![Deploy](https://github.com/kevinbenii/stormready-sc/actions/workflows/pages.yml/badge.svg)](https://github.com/kevinbenii/stormready-sc/actions/workflows/pages.yml) [![License](https://img.shields.io/badge/license-see%20LICENSE-lightgrey)](LICENSE) [![Release](https://img.shields.io/github/v/release/kevinbenii/stormready-sc?include_prereleases)](https://github.com/kevinbenii/stormready-sc/releases)
+[![CI](https://github.com/kevinbenii/stormready-sc/actions/workflows/ci.yml/badge.svg)](https://github.com/kevinbenii/stormready-sc/actions/workflows/ci.yml) [![Deploy](https://github.com/kevinbenii/stormready-sc/actions/workflows/pages.yml/badge.svg)](https://github.com/kevinbenii/stormready-sc/actions/workflows/pages.yml) [![License](https://img.shields.io/badge/license-see%20LICENSE-lightgrey)](LICENSE) [![Version](https://img.shields.io/github/v/tag/kevinbenii/stormready-sc?label=version)](https://github.com/kevinbenii/stormready-sc/tags)
 
 **Hurricane risk and shelter planning for South Carolina's 46 counties.** StormReady SC turns 70+ years of NOAA hurricane tracks into county-level hazard features, stores them in SQL, trains and validates a model of which counties face a high hurricane-disaster burden, and serves the results in a React + Leaflet map with a nearest-shelter finder.
 
