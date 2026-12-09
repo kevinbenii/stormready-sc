@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, useMapEvents } from 'react-leaflet'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_CENTER = [33.75, -80.9]
@@ -53,7 +53,7 @@ export default function App() {
   }
   const onEach = (f, layer) => {
     layer.on({ click: () => setSelected(f.properties) })
-    layer.bindTooltip(`${f.properties.name} · ${f.properties.risk_tier}`, { sticky: true })
+    layer.bindTooltip(`${escapeHtml(f.properties.name)} · ${escapeHtml(f.properties.risk_tier)}`, { sticky: true })
   }
 
   const scTotals = useMemo(() => {
@@ -180,12 +180,12 @@ export default function App() {
             )}
           </section>
         )}
-        <footer>Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Planning tool, not an evacuation order. Follow SCEMD.</footer>
+        <footer>Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning demo, not an evacuation order or official forecast; provided as is, without warranty. In an emergency follow SCEMD and local officials. <a href="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md">Terms &amp; data licenses</a></footer>
       </aside>
 
       <main className="map">
         <MapContainer center={SC_CENTER} zoom={7} minZoom={5} style={{ height: '100%', width: '100%' }}>
-          <TileLayer attribution='&copy; OpenStreetMap contributors &copy; CARTO' url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
+          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
           {counties && <GeoJSON key={colorBy + (selected?.fips || '')} data={counties} style={style} onEachFeature={onEach} />}
           {showAll && storms?.map((s) => (
             <Polyline key={s.id} positions={s.track.map(([a, b]) => [a, b])} pathOptions={{ color: '#3b5b92', weight: 1, opacity: 0.25 }} />

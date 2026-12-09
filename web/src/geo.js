@@ -35,3 +35,8 @@ export function windColor(kt) {
   if (kt >= 34) return '#f2b705'
   return '#4c9be8'
 }
+
+/** Escape text before Leaflet puts it into the page as HTML (tooltips take HTML strings). */
+export function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+}

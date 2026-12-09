@@ -93,6 +93,12 @@ See [`data/SOURCES.md`](data/SOURCES.md) for every file, its official source and
 
 See [`docs/PLAN.md`](docs/PLAN.md). Next up: rainfall (NOAA Atlas 14, Stage IV), elevation and FEMA flood zones to catch Helene-type inland events; HURDAT2 2024; a real shelter roster with capacity; population-weighted centroids.
 
+## License, terms and security
+Code © Kevin Beni, all rights reserved (see [LICENSE](LICENSE)); it is public so reviewers can read it.
+Data and map tiles keep their own licenses, and the dashboard is an educational demo, not an
+official forecast: see [LEGAL.md](LEGAL.md). How to report a security problem:
+[SECURITY.md](SECURITY.md).
+
 ## Author
 
 Kevin Beni, University of South Carolina (CIS). Builds on my Hurricane Relief Management System (Java, radius filter and nearest-shelter search) and my ArcGIS work (Top 4 in South Carolina, 2024).

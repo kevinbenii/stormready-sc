@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -31,4 +31,12 @@ describe('windColor', () => {
     expect(windColor(70)).toBe('#e8590c')
     expect(windColor(null)).toBe('#888')
   })
+})
+
+describe('escapeHtml (tooltip XSS guard)', () => {
+  it('neutralises markup', () => {
+    expect(escapeHtml('<img src=x onerror=alert(1)>')).toBe('&lt;img src=x onerror=alert(1)&gt;')
+    expect(escapeHtml(`"'&`)).toBe('&quot;&#39;&amp;')
+  })
+  it('handles null', () => expect(escapeHtml(null)).toBe(''))
 })

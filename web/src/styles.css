@@ -31,3 +31,6 @@ td:last-child, th:not(:first-child) { text-align: right; }
 .model p { margin: 6px 0; font-size: 13px; }
 footer { margin-top: 18px; font-size: 11px; color: #9aa5b1; }
 @media (max-width: 800px) { .app { grid-template-columns: 1fr; grid-template-rows: auto 60vh; } .side { border-right: 0; } }
+
+/* Muted OpenStreetMap basemap so the risk colours stand out (only the tiles, not the data layers) */
+.leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(0.85); }

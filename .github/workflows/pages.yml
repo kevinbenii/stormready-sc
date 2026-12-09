@@ -2,7 +2,7 @@ name: deploy-dashboard
 on:
   push: { branches: [main] }
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
+permissions: { contents: read, pages: write, id-token: write }  # least privilege for the Pages deploy
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   build:
@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: cd web && npm ci && npm run build
+      - run: node scripts/check_dist_security.mjs web/dist
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
   deploy:
