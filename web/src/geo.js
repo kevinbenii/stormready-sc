@@ -66,3 +66,22 @@ export function countiesToCsv(features) {
     .map((p) => CSV_COLUMNS.map(([k]) => csvCell(p[k])).join(','))
   return [CSV_COLUMNS.map(([, h]) => csvCell(h)).join(','), ...rows].join('\r\n') + '\r\n'
 }
+
+/**
+ * Statewide context for a one-page county report: rank by model probability (1 = highest risk),
+ * how many counties share the tier, and the county's share of state population.
+ */
+export function countyReportStats(fips, features) {
+  const props = features.map((f) => f.properties)
+  const ranked = [...props].sort((a, b) => (b.risk_prob ?? 0) - (a.risk_prob ?? 0))
+  const idx = ranked.findIndex((p) => p.fips === fips)
+  if (idx < 0) return null
+  const county = ranked[idx]
+  const totalPop = props.reduce((s, p) => s + (p.population || 0), 0)
+  return {
+    rank: idx + 1,
+    of: ranked.length,
+    sameTier: props.filter((p) => p.risk_tier === county.risk_tier).length,
+    popShare: totalPop > 0 ? (county.population || 0) / totalPop : 0,
+  }
+}

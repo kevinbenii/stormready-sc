@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -60,5 +60,19 @@ describe('countiesToCsv', () => {
     expect(csvCell('-cmd')).toBe(`"'-cmd"`)
     expect(csvCell(null)).toBe('')
     expect(csvCell(NaN)).toBe('')
+  })
+})
+
+describe('countyReportStats', () => {
+  const f = (fips, risk_prob, risk_tier, population) => ({ properties: { fips, risk_prob, risk_tier, population } })
+  const features = [f('a', 0.2, 'Low', 100), f('b', 0.9, 'Very high', 300), f('c', 0.6, 'High', 100), f('d', 0.95, 'Very high', 500)]
+  it('ranks by model probability, highest first', () => {
+    expect(countyReportStats('d', features)).toMatchObject({ rank: 1, of: 4, sameTier: 2 })
+    expect(countyReportStats('a', features).rank).toBe(4)
+  })
+  it('gives the share of state population', () => expect(countyReportStats('b', features).popShare).toBeCloseTo(0.3))
+  it('returns null for an unknown county', () => expect(countyReportStats('zz', features)).toBeNull())
+  it('handles zero population without dividing by zero', () => {
+    expect(countyReportStats('a', [f('a', 0.1, 'Low', 0)]).popShare).toBe(0)
   })
 })

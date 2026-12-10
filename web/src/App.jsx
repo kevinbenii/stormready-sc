@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -214,6 +214,9 @@ export default function App() {
                     <li key={s.name + s.year}><span><b>{s.name}</b> {s.year}</span><span className="kb-pill kb-pill--neutral num">{s.wind_kt} kt · {s.km} km</span></li>
                   ))}
                 </ul>
+                <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => window.print()}>
+                  Print or save county report (PDF)
+                </button>
               </div>
             )}
 
@@ -266,6 +269,7 @@ export default function App() {
           <p className="sr-disclaimer">Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning demo, not an evacuation order or official forecast; provided as is, without warranty. In an emergency follow SCEMD and local officials.</p>
         </aside>
       </div>
+      {selected && counties && metrics && <CountyReport county={selected} counties={counties} metrics={metrics} />}
       <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
         note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
     </div>
@@ -294,5 +298,64 @@ function Legend({ colorBy }) {
     <div className="sr-swatches">
       {[0.2, 0.6, 1.0, 1.4, 1.8].map((v) => <span key={v}><i style={{ background: decadeColor(v) }} />{v}</span>)}
     </div>
+  )
+}
+
+/** One-page printable county report. Hidden on screen; the print stylesheet shows only this. */
+function CountyReport({ county, counties, metrics }) {
+  const stats = countyReportStats(county.fips, counties.features)
+  const m = metrics?.cv?.[metrics?.primary_model]?.all_counties
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  return (
+    <article className="sr-report" aria-hidden="true">
+      <header className="sr-report__head">
+        <div>
+          <p className="sr-report__kicker">StormReady SC · County hurricane risk report</p>
+          <h1>{county.name} County, South Carolina</h1>
+        </div>
+        <p className="sr-report__date">Generated {today}</p>
+      </header>
+      <section className="sr-report__summary">
+        <div><span>Risk tier</span><b>{county.risk_tier}</b></div>
+        <div><span>Model probability</span><b>{pct(county.risk_prob)}</b></div>
+        {stats && <div><span>Statewide rank</span><b>{stats.rank} of {stats.of}</b></div>}
+        {stats && <div><span>Share of SC residents</span><b>{(stats.popShare * 100).toFixed(1)}%</b></div>}
+      </section>
+      <p>
+        {county.name} County ranks {stats?.rank ?? '—'} of {stats?.of ?? 46} South Carolina counties by modelled hurricane-disaster burden
+        and is one of {stats?.sameTier ?? '—'} counties in the {String(county.risk_tier).toLowerCase()} tier.
+        The model expects about {county.exp_decl_decade} FEMA hurricane declarations per decade.
+      </p>
+      <h2>Exposure and history</h2>
+      <table>
+        <tbody>
+          <tr><td>Population</td><td>{fmt(county.population)}</td></tr>
+          <tr><td>Distance to coast</td><td>{county.dist_coast_km} km</td></tr>
+          <tr><td>FEMA hurricane declarations, 1953–2016</td><td>{county.fema_hurricane_decl ?? '—'}</td></tr>
+          <tr><td>Expected FEMA hurricane declarations per decade</td><td>{county.exp_decl_decade}</td></tr>
+          <tr><td>Tropical storms within 100 km (1953–2023)</td><td>{county.ts_storms_100km}</td></tr>
+          <tr><td>Hurricanes within 100 km</td><td>{county.hu_storms_100km}</td></tr>
+          <tr><td>Major hurricanes within 200 km</td><td>{county.mh_storms_200km}</td></tr>
+          <tr><td>Strongest wind within 100 km</td><td>{county.max_wind_100km_kt ?? '—'} kt</td></tr>
+        </tbody>
+      </table>
+      <h2>Strongest hurricanes within 100 km</h2>
+      {county.top_storms.length === 0 ? <p>None at hurricane strength in the record.</p> : (
+        <table>
+          <thead><tr><th>Storm</th><th>Year</th><th>Peak wind</th><th>Closest approach</th></tr></thead>
+          <tbody>{county.top_storms.map((s) => <tr key={s.name + s.year}><td>{s.name}</td><td>{s.year}</td><td>{s.wind_kt} kt</td><td>{s.km} km</td></tr>)}</tbody>
+        </table>
+      )}
+      <h2>About the model</h2>
+      <p>
+        Logistic regression on NOAA HURDAT2 storm exposure, distance to coast and population, labelled with FEMA disaster history
+        and validated leave-states-out{m ? ` (ROC-AUC ${m.roc_auc.toFixed(2)}, Brier ${m.brier.toFixed(3)})` : ''}. It scores long-run
+        burden, not a specific storm, and under-weights inland rainfall flooding such as Helene in 2024.
+      </p>
+      <footer className="sr-report__foot">
+        Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning aid, not an evacuation order or official forecast;
+        provided as is, without warranty. In an emergency follow SCEMD and local officials. kevinbenii.github.io/stormready-sc
+      </footer>
+    </article>
   )
 }

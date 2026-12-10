@@ -58,6 +58,7 @@ FEMA declarations per county (label only) ────────────�
 - **Nearest shelter finder:** click the map, set a search radius, see the closest shelters with distances
 - Model card with live metrics from `reports/metrics.json`
 - **Download the county risk table as CSV** (all 46 counties, sorted by model probability) for spreadsheets and planning reports
+- **Print or save a one-page county risk report (PDF)**: tier, probability, statewide rank, storm exposure, strongest nearby hurricanes, model notes
 
 ## SQL
 
