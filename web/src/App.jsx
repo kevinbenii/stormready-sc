@@ -89,7 +89,7 @@ export default function App() {
     const p = f.properties
     const fill = colorBy === 'tier' ? TIER_COLORS[p.risk_tier] : decadeColor(p.exp_decl_decade)
     const isSel = selected?.fips === p.fips
-    return { fillColor: fill, fillOpacity: isSel ? 0.85 : 0.68, color: isSel ? '#ffffff' : '#050505', weight: isSel ? 3 : 0.9 }
+    return { fillColor: fill, fillOpacity: isSel ? 0.85 : 0.68, color: isSel ? '#0f172a' : '#ffffff', weight: isSel ? 3 : 0.9 }
   }
   const onEach = (f, layer) => {
     layer.on({ click: () => setSelected(f.properties) })
@@ -144,7 +144,7 @@ export default function App() {
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
             {counties && <GeoJSON key={colorBy + (selected?.fips || '')} data={counties} style={style} onEachFeature={onEach} />}
             {showAll && storms?.map((s) => (
-              <Polyline key={s.id} positions={s.track.map(([a, b]) => [a, b])} pathOptions={{ color: '#ffffff', weight: 1, opacity: 0.14 }} />
+              <Polyline key={s.id} positions={s.track.map(([a, b]) => [a, b])} pathOptions={{ color: '#1e3a5f', weight: 1, opacity: 0.22 }} />
             ))}
             {storm && storm.track.slice(1).map((p, i) => (
               <Polyline key={i} positions={[storm.track[i].slice(0, 2), p.slice(0, 2)]} pathOptions={{ color: windColor(p[2]), weight: 4.5, lineCap: 'round' }}>
@@ -152,15 +152,15 @@ export default function App() {
               </Polyline>
             ))}
             {tab === 'shelters' && shelters?.map((s) => (
-              <CircleMarker key={s.shelter_id} center={[s.lat, s.lon]} radius={4} pathOptions={{ color: '#050505', weight: 1.5, fillColor: '#e5e5e5', fillOpacity: 0.95 }}>
+              <CircleMarker key={s.shelter_id} center={[s.lat, s.lon]} radius={4} pathOptions={{ color: '#fff', weight: 1.5, fillColor: '#0369a1', fillOpacity: 0.95 }}>
                 <Tooltip>{s.name}</Tooltip>
               </CircleMarker>
             ))}
             {tab === 'shelters' && pick && (
               <>
-                <Circle center={pick} radius={radius * 1000} pathOptions={{ color: '#ffffff', weight: 1.5, fillOpacity: 0.06 }} />
-                <CircleMarker center={pick} radius={7} pathOptions={{ color: '#ffffff', weight: 2.5, fillColor: '#050505', fillOpacity: 1 }} />
-                {nearby.map((s) => <Polyline key={s.shelter_id} positions={[pick, [s.lat, s.lon]]} pathOptions={{ color: '#ffffff', dashArray: '4 5', weight: 1.75 }} />)}
+                <Circle center={pick} radius={radius * 1000} pathOptions={{ color: '#0369a1', weight: 1.5, fillOpacity: 0.07 }} />
+                <CircleMarker center={pick} radius={7} pathOptions={{ color: '#0f172a', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }} />
+                {nearby.map((s) => <Polyline key={s.shelter_id} positions={[pick, [s.lat, s.lon]]} pathOptions={{ color: '#0369a1', dashArray: '4 5', weight: 1.75 }} />)}
               </>
             )}
             <ClickToPick onPick={(ll) => { if (tab === 'shelters') setPick(ll) }} />
