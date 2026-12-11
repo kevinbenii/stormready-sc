@@ -59,6 +59,7 @@ FEMA declarations per county (label only) ────────────�
 - Model card with live metrics from `reports/metrics.json`
 - **Download the county risk table as CSV** (all 46 counties, sorted by model probability) for spreadsheets and planning reports
 - **Print or save a one-page county risk report (PDF)**: tier, probability, statewide rank, storm exposure, strongest nearby hurricanes, model notes
+- **Share a county**: links like `#county=45019` open straight to that county (Copy link button in the county card)
 
 ## SQL
 

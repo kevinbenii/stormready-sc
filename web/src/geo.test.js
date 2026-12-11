@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -74,5 +74,24 @@ describe('countyReportStats', () => {
   it('returns null for an unknown county', () => expect(countyReportStats('zz', features)).toBeNull())
   it('handles zero population without dividing by zero', () => {
     expect(countyReportStats('a', [f('a', 0.1, 'Low', 0)]).popShare).toBe(0)
+  })
+})
+
+describe('county share links', () => {
+  const feats = [{ properties: { fips: '45019', name: 'Charleston' } }, { properties: { fips: '45045', name: 'Greenville' } }]
+  it('finds the county named in the hash', () => expect(countyFromHash('#county=45019', feats).name).toBe('Charleston'))
+  it('accepts a hash without the leading #', () => expect(countyFromHash('county=45045', feats).name).toBe('Greenville'))
+  it('rejects unknown, malformed and injected values', () => {
+    expect(countyFromHash('#county=99999', feats)).toBeNull()
+    expect(countyFromHash('#county=4501', feats)).toBeNull()
+    expect(countyFromHash('#county=45019<script>', feats)).toBeNull()
+    expect(countyFromHash('', feats)).toBeNull()
+    expect(countyFromHash(undefined, feats)).toBeNull()
+    expect(countyFromHash('#county=45019', null)).toBeNull()
+  })
+  it('builds a hash only for a valid FIPS', () => {
+    expect(countyHash('45019')).toBe('#county=45019')
+    expect(countyHash('x')).toBe('')
+    expect(countyHash(null)).toBe('')
   })
 })

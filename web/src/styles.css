@@ -75,7 +75,9 @@ body { background: var(--kb-bg); }
 
 /* One-page county report: hidden on screen, the only thing printed */
 .sr-report { display: none; }
-.sr-print-btn { margin-top: var(--kb-s3); width: 100%; }
+.sr-actions { display: grid; gap: var(--kb-s2); margin-top: var(--kb-s3); }
+.sr-print-btn { width: 100%; }
+.sr-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media print {
   @page { size: letter; margin: 0.6in; }
   html, body { background: #fff !important; }

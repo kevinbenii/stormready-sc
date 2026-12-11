@@ -85,3 +85,18 @@ export function countyReportStats(fips, features) {
     popShare: totalPop > 0 ? (county.population || 0) / totalPop : 0,
   }
 }
+
+/**
+ * County FIPS from a share link hash like "#county=45019". Returns the matching county's
+ * properties, or null when the hash is missing, malformed or names no SC county.
+ */
+export function countyFromHash(hash, features) {
+  const m = /^#?county=(\d{5})$/.exec(String(hash ?? '').slice(0, 32))
+  if (!m || !Array.isArray(features)) return null
+  return features.find((f) => f.properties?.fips === m[1])?.properties ?? null
+}
+
+/** Hash for a county share link; empty when no valid county is picked. */
+export function countyHash(fips) {
+  return /^\d{5}$/.test(String(fips ?? '')) ? `#county=${fips}` : ''
+}

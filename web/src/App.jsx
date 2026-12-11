@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -52,6 +52,29 @@ export default function App() {
   const [pick, setPick] = useState(null)
   const [radius, setRadius] = useState(40)
   const [tab, setTab] = useState('county')
+  const [copied, setCopied] = useState(false)
+
+  // Share links: #county=<FIPS> opens that county; picking a county updates the address bar.
+  useEffect(() => {
+    if (!counties) return
+    const fromHash = () => {
+      const c = countyFromHash(window.location.hash, counties.features)
+      if (c) { setSelected(c); setTab('county') }
+    }
+    fromHash()
+    window.addEventListener('hashchange', fromHash)
+    return () => window.removeEventListener('hashchange', fromHash)
+  }, [counties])
+  useEffect(() => {
+    setCopied(false)
+    if (!selected) return
+    const h = countyHash(selected.fips)
+    if (h && window.location.hash !== h) window.history.replaceState(null, '', h)
+  }, [selected])
+  const copyLink = () => {
+    const url = window.location.href.split('#')[0] + countyHash(selected?.fips)
+    navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false))
+  }
 
   const stormList = useMemo(() => {
     if (!storms) return []
@@ -214,9 +237,15 @@ export default function App() {
                     <li key={s.name + s.year}><span><b>{s.name}</b> {s.year}</span><span className="kb-pill kb-pill--neutral num">{s.wind_kt} kt · {s.km} km</span></li>
                   ))}
                 </ul>
-                <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => window.print()}>
-                  Print or save county report (PDF)
-                </button>
+                <div className="sr-actions">
+                  <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => window.print()}>
+                    Print or save county report (PDF)
+                  </button>
+                  <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={copyLink}>
+                    {copied ? 'Link copied' : 'Copy link to this county'}
+                  </button>
+                </div>
+                <span className="sr-sr-only" aria-live="polite">{copied ? 'Link copied to clipboard' : ''}</span>
               </div>
             )}
 
