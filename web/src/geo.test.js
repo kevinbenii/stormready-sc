@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -93,5 +93,29 @@ describe('county share links', () => {
     expect(countyHash('45019')).toBe('#county=45019')
     expect(countyHash('x')).toBe('')
     expect(countyHash(null)).toBe('')
+  })
+})
+
+describe('statewideReportStats', () => {
+  const f = (fips, name, tier, prob, population) => ({ properties: { fips, name, risk_tier: tier, risk_prob: prob, exp_decl_decade: 1, population } })
+  const features = [f('45001', 'A', 'Low', 0.1, 100), f('45003', 'B', 'Very high', 0.9, 300), f('45005', 'C', 'High', 0.6, 600)]
+
+  it('ranks counties by model probability, highest first', () => {
+    const s = statewideReportStats(features)
+    expect(s.ranked.map((r) => r.name)).toEqual(['B', 'C', 'A'])
+    expect(s.ranked.map((r) => r.rank)).toEqual([1, 2, 3])
+  })
+  it('totals counties and population per tier in fixed tier order', () => {
+    const s = statewideReportStats(features)
+    expect(s.counties).toBe(3)
+    expect(s.totalPop).toBe(1000)
+    expect(s.tiers.map((t) => t.tier)).toEqual(['Very high', 'High', 'Moderate', 'Low'])
+    expect(s.tiers[0]).toMatchObject({ counties: 1, population: 300, popShare: 0.3 })
+    expect(s.tiers[2]).toMatchObject({ counties: 0, population: 0, popShare: 0 })
+    expect(s.tiers.reduce((n, t) => n + t.counties, 0)).toBe(3)
+  })
+  it('tolerates empty or malformed input', () => {
+    expect(statewideReportStats(null)).toMatchObject({ counties: 0, totalPop: 0, ranked: [] })
+    expect(statewideReportStats([null, {}]).counties).toBe(0)
   })
 })

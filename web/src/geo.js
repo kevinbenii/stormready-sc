@@ -100,3 +100,23 @@ export function countyFromHash(hash, features) {
 export function countyHash(fips) {
   return /^\d{5}$/.test(String(fips ?? '')) ? `#county=${fips}` : ''
 }
+
+const TIER_ORDER = ['Very high', 'High', 'Moderate', 'Low']
+
+/**
+ * Statewide summary for the printable all-county report: counties ranked by model probability,
+ * plus county count, population and population share per risk tier (tiers in fixed order).
+ */
+export function statewideReportStats(features) {
+  const props = (Array.isArray(features) ? features : []).map((f) => f?.properties).filter(Boolean)
+  const totalPop = props.reduce((s, p) => s + (p.population || 0), 0)
+  const ranked = [...props]
+    .sort((a, b) => (b.risk_prob ?? 0) - (a.risk_prob ?? 0))
+    .map((p, i) => ({ rank: i + 1, fips: p.fips, name: p.name, tier: p.risk_tier, prob: p.risk_prob ?? 0, expDecade: p.exp_decl_decade, population: p.population || 0 }))
+  const tiers = TIER_ORDER.map((tier) => {
+    const inTier = props.filter((p) => p.risk_tier === tier)
+    const population = inTier.reduce((s, p) => s + (p.population || 0), 0)
+    return { tier, counties: inTier.length, population, popShare: totalPop > 0 ? population / totalPop : 0 }
+  })
+  return { counties: props.length, totalPop, tiers, ranked }
+}

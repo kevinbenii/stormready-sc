@@ -95,5 +95,11 @@ body { background: var(--kb-bg); }
   .sr-report td, .sr-report th { text-align: left; padding: 3pt 4pt; border-bottom: 1px solid #e5e5e5; }
   .sr-report td + td, .sr-report th + th { text-align: right; }
   .sr-report__foot { margin-top: 14pt; font-size: 8pt; color: #555; border-top: 1px solid #ccc; padding-top: 6pt; }
-  .sr-report, .sr-report table, .sr-report tr { break-inside: avoid; }
+  .sr-report--county, .sr-report--county table, .sr-report tr { break-inside: avoid; }
+  .kb-root[data-print="state"] .sr-report--county,
+  .kb-root:not([data-print="state"]) .sr-report--state { display: none !important; }
+  .sr-report__summary span + b + span { font-size: 8.5pt; }
+  .sr-report__ranked { font-size: 9pt; }
+  .sr-report__ranked td, .sr-report__ranked th { padding: 1.5pt 4pt; }
+  .sr-report__ranked thead { display: table-header-group; }
 }

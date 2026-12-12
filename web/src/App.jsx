@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -53,6 +53,19 @@ export default function App() {
   const [radius, setRadius] = useState(40)
   const [tab, setTab] = useState('county')
   const [copied, setCopied] = useState(false)
+  // Which printable report the print stylesheet shows: the picked county, or the statewide summary.
+  const [printMode, setPrintMode] = useState('county')
+  const [printRequest, setPrintRequest] = useState(0)
+  useEffect(() => {
+    if (!printRequest) return
+    window.print()
+  }, [printRequest])
+  useEffect(() => {
+    const reset = () => setPrintMode('county')
+    window.addEventListener('afterprint', reset)
+    return () => window.removeEventListener('afterprint', reset)
+  }, [])
+  const printReport = (mode) => { setPrintMode(mode); setPrintRequest((n) => n + 1) }
 
   // Share links: #county=<FIPS> opens that county; picking a county updates the address bar.
   useEffect(() => {
@@ -115,7 +128,7 @@ export default function App() {
   const tabs = [['county', 'County'], ['shelters', 'Nearest shelter'], ['model', 'Model card']]
 
   return (
-    <div className="kb kb-root sr" data-kb-project="stormready">
+    <div className="kb kb-root sr" data-kb-project="stormready" data-print={printMode}>
       <a className="kb-skip" href="#panel">Skip to controls</a>
       <KbHeader project="stormready" full />
       <div className="sr-app">
@@ -193,6 +206,9 @@ export default function App() {
             <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties} onClick={() => downloadCsv(counties)}>
               Download county risk table (CSV)
             </button>
+            <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties || !metrics} onClick={() => printReport('state')}>
+              Print statewide summary (PDF)
+            </button>
           </section>
 
           <div className="kb-tabs" role="tablist" aria-label="Details">
@@ -238,7 +254,7 @@ export default function App() {
                   ))}
                 </ul>
                 <div className="sr-actions">
-                  <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => window.print()}>
+                  <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => printReport('county')}>
                     Print or save county report (PDF)
                   </button>
                   <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={copyLink}>
@@ -299,6 +315,7 @@ export default function App() {
         </aside>
       </div>
       {selected && counties && metrics && <CountyReport county={selected} counties={counties} metrics={metrics} />}
+      {counties && metrics && <StatewideReport counties={counties} metrics={metrics} />}
       <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
         note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
     </div>
@@ -336,7 +353,7 @@ function CountyReport({ county, counties, metrics }) {
   const m = metrics?.cv?.[metrics?.primary_model]?.all_counties
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   return (
-    <article className="sr-report" aria-hidden="true">
+    <article className="sr-report sr-report--county" aria-hidden="true">
       <header className="sr-report__head">
         <div>
           <p className="sr-report__kicker">StormReady SC · County hurricane risk report</p>
@@ -375,6 +392,53 @@ function CountyReport({ county, counties, metrics }) {
           <tbody>{county.top_storms.map((s) => <tr key={s.name + s.year}><td>{s.name}</td><td>{s.year}</td><td>{s.wind_kt} kt</td><td>{s.km} km</td></tr>)}</tbody>
         </table>
       )}
+      <h2>About the model</h2>
+      <p>
+        Logistic regression on NOAA HURDAT2 storm exposure, distance to coast and population, labelled with FEMA disaster history
+        and validated leave-states-out{m ? ` (ROC-AUC ${m.roc_auc.toFixed(2)}, Brier ${m.brier.toFixed(3)})` : ''}. It scores long-run
+        burden, not a specific storm, and under-weights inland rainfall flooding such as Helene in 2024.
+      </p>
+      <footer className="sr-report__foot">
+        Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning aid, not an evacuation order or official forecast;
+        provided as is, without warranty. In an emergency follow SCEMD and local officials. kevinbenii.github.io/stormready-sc
+      </footer>
+    </article>
+  )
+}
+
+/** Printable statewide summary: tier breakdown and every county ranked. Hidden on screen. */
+function StatewideReport({ counties, metrics }) {
+  const s = statewideReportStats(counties.features)
+  const m = metrics?.cv?.[metrics?.primary_model]?.all_counties
+  const top = s.tiers[0]
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  return (
+    <article className="sr-report sr-report--state" aria-hidden="true">
+      <header className="sr-report__head">
+        <div>
+          <p className="sr-report__kicker">StormReady SC · Statewide hurricane risk summary</p>
+          <h1>South Carolina, all {s.counties} counties</h1>
+        </div>
+        <p className="sr-report__date">Generated {today}</p>
+      </header>
+      <section className="sr-report__summary">
+        {s.tiers.map((t) => (
+          <div key={t.tier}><span>{t.tier} risk</span><b>{t.counties} counties</b><span>{(t.popShare * 100).toFixed(0)}% of residents</span></div>
+        ))}
+      </section>
+      <p>
+        {top.counties} of {s.counties} counties, home to {(top.popShare * 100).toFixed(0)}% of South Carolina residents ({fmt(top.population)} people),
+        fall in the very high tier for modelled long-run hurricane-disaster burden. Counties are ranked below by model probability.
+      </p>
+      <h2>Counties ranked by model probability</h2>
+      <table className="sr-report__ranked">
+        <thead><tr><th>#</th><th>County</th><th>Tier</th><th>Probability</th><th>FEMA decl. / decade</th><th>Population</th></tr></thead>
+        <tbody>
+          {s.ranked.map((r) => (
+            <tr key={r.fips}><td>{r.rank}</td><td>{r.name}</td><td>{r.tier}</td><td>{pct(r.prob)}</td><td>{r.expDecade}</td><td>{fmt(r.population)}</td></tr>
+          ))}
+        </tbody>
+      </table>
       <h2>About the model</h2>
       <p>
         Logistic regression on NOAA HURDAT2 storm exposure, distance to coast and population, labelled with FEMA disaster history
