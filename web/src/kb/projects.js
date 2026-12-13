@@ -1,15 +1,16 @@
 // Shared project list for the portfolio header/footer. One source of truth: when a project
 // goes live, set live:true and its url. Pending projects link to the portfolio home.
+// repo: null until the project has its own public repository.
 export const HOME = 'https://kevinbenii.github.io/'
 export const GITHUB = 'https://github.com/kevinbenii'
 
 export const PROJECTS = [
   { id: 'stormready', name: 'StormReady SC', blurb: 'Hurricane risk & shelter map', color: '#0369a1', live: true, url: 'https://kevinbenii.github.io/stormready-sc/', repo: 'https://github.com/kevinbenii/stormready-sc' },
   { id: 'pitchperfect', name: 'PitchPerfect', blurb: 'Voice AI sales coach', color: '#6d28d9', live: true, url: 'https://kevinbenii.github.io/pitchperfect/', repo: 'https://github.com/kevinbenii/pitchperfect' },
-  { id: 'shoplens', name: 'ShopLens', blurb: 'Store analytics & SEO copy', color: '#047857', live: false, url: 'https://kevinbenii.github.io/shoplens/', repo: 'https://github.com/kevinbenii/shoplens' },
-  { id: 'carematch', name: 'CareMatch', blurb: 'Caregiver shift optimizer', color: '#0e7490', live: false, url: 'https://kevinbenii.github.io/carematch/', repo: 'https://github.com/kevinbenii/carematch' },
-  { id: 'twibridge', name: 'Twi Bridge', blurb: 'Twi–English translation', color: '#b45309', live: false, url: 'https://kevinbenii.github.io/twi-bridge/', repo: 'https://github.com/kevinbenii/twi-bridge' },
-  { id: 'kai', name: 'K-AI', blurb: 'AI tool directory', color: '#4338ca', live: true, url: 'https://kevinbenii.github.io/k-ai/', repo: 'https://github.com/kevinbenii/k-ai' },
+  { id: 'shoplens', name: 'ShopLens', blurb: 'Store analytics & SEO copy', color: '#047857', live: true, url: 'https://kevinbenii.github.io/shoplens/', repo: null },
+  { id: 'carematch', name: 'CareMatch', blurb: 'Caregiver shift optimizer', color: '#0e7490', live: true, url: 'https://kevinbenii.github.io/carematch/', repo: null },
+  { id: 'twibridge', name: 'Twi Bridge', blurb: 'Twi–English translation', color: '#b45309', live: true, url: 'https://kevinbenii.github.io/twi-bridge/', repo: null },
+  { id: 'kai', name: 'K-AI', blurb: 'AI answer engine & assistant', color: '#4338ca', live: true, url: 'https://kevinbenii.github.io/k-ai/', repo: 'https://github.com/kevinbenii/k-ai' },
   { id: 'chores', name: 'Chore Planner', blurb: 'Fair household chore planner', color: '#0f766e', live: true, url: 'https://kevinbenii.github.io/Chore-Chart/', repo: 'https://github.com/kevinbenii/Chore-Chart' },
 ]
 

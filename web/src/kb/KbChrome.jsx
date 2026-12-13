@@ -54,7 +54,7 @@ export function KbFooter({ project, legalHref, note }) {
           <nav aria-label="Footer">
             <a href={GITHUB} rel="noopener">GitHub</a>
             {legalHref && <a href={legalHref} rel="noopener">Terms &amp; licenses</a>}
-            <a href={p?.repo} rel="noopener">Source</a>
+            <a href={p?.repo || GITHUB} rel="noopener">Source</a>
           </nav>
         </div>
       </div>
