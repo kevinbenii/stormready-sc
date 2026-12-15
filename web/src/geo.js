@@ -120,3 +120,12 @@ export function statewideReportStats(features) {
   })
   return { counties: props.length, totalPop, tiers, ranked }
 }
+
+// Alphabetical county list for the "Find a county" picker (keyboard and screen-reader path to every county).
+export function countyOptions(features) {
+  return (features || [])
+    .map((f) => f?.properties)
+    .filter((p) => p && /^\d{5}$/.test(String(p.fips)) && typeof p.name === 'string')
+    .map((p) => ({ fips: String(p.fips), name: p.name }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}

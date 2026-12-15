@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -95,6 +95,11 @@ export default function App() {
     const rest = storms.filter((s) => !FEATURED.includes(s.id))
     return [...feat.sort((a, b) => b.year - a.year), ...rest]
   }, [storms])
+  const countyList = useMemo(() => countyOptions(counties?.features), [counties])
+  const pickCounty = (fips) => {
+    const f = counties?.features.find((x) => x.properties.fips === fips)
+    if (f) { setSelected(f.properties); setTab('county') }
+  }
   const storm = storms?.find((s) => s.id === stormId)
   const nearby = pick && shelters ? sheltersWithin(pick, shelters, radius) : []
 
@@ -188,6 +193,12 @@ export default function App() {
         <aside className="sr-panel" id="panel">
           <section className="kb-card kb-card--pad-sm sr-controls">
             <h2 className="kb-section-title">Map layers</h2>
+            <label className="kb-field">Find a county
+              <select className="kb-select" value={selected?.fips || ''} disabled={!counties} onChange={(e) => pickCounty(e.target.value)}>
+                <option value="" disabled>Choose a county…</option>
+                {countyList.map((c) => <option key={c.fips} value={c.fips}>{c.name}</option>)}
+              </select>
+            </label>
             <label className="kb-field">Color counties by
               <select className="kb-select" value={colorBy} onChange={(e) => setColorBy(e.target.value)}>
                 <option value="tier">Risk tier (model probability)</option>
@@ -222,7 +233,7 @@ export default function App() {
               <div className="kb-empty">
                 <div className="kb-empty__icon" aria-hidden="true">⌖</div>
                 <p className="kb-empty__title">Pick a county</p>
-                <p>Tap any county on the map to see its risk score, storm history and strongest nearby hurricanes.</p>
+                <p>Tap any county on the map, or use Find a county, to see its risk score, storm history and strongest nearby hurricanes.</p>
               </div>
             )}
             {tab === 'county' && selected && (

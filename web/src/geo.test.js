@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -117,5 +117,21 @@ describe('statewideReportStats', () => {
   it('tolerates empty or malformed input', () => {
     expect(statewideReportStats(null)).toMatchObject({ counties: 0, totalPop: 0, ranked: [] })
     expect(statewideReportStats([null, {}]).counties).toBe(0)
+  })
+})
+
+describe('countyOptions', () => {
+  it('sorts counties by name and drops malformed entries', () => {
+    const feats = [
+      { properties: { fips: '45079', name: 'Richland' } },
+      { properties: { fips: '45001', name: 'Abbeville' } },
+      { properties: { fips: 'x', name: 'Bad' } },
+      { properties: null },
+    ]
+    expect(countyOptions(feats)).toEqual([
+      { fips: '45001', name: 'Abbeville' },
+      { fips: '45079', name: 'Richland' },
+    ])
+    expect(countyOptions(undefined)).toEqual([])
   })
 })
