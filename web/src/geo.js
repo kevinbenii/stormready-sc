@@ -129,3 +129,33 @@ export function countyOptions(features) {
     .map((p) => ({ fips: String(p.fips), name: p.name }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
+
+// Side-by-side rows for "Compare with another county". `worse` says which way is riskier:
+// 'high' (bigger is riskier), 'low' (smaller is riskier, e.g. distance to coast) or null (context only).
+export const COMPARE_ROWS = [
+  ['risk_prob', 'Model probability', 'high'],
+  ['exp_decl_decade', 'Expected FEMA declarations / decade', 'high'],
+  ['fema_hurricane_decl', 'FEMA hurricane declarations, 1953–2016', 'high'],
+  ['hu_storms_100km', 'Hurricanes within 100 km', 'high'],
+  ['mh_storms_200km', 'Major hurricanes within 200 km', 'high'],
+  ['max_wind_100km_kt', 'Strongest wind within 100 km (kt)', 'high'],
+  ['dist_coast_km', 'Distance to coast (km)', 'low'],
+  ['population', 'Population', null],
+]
+
+/**
+ * Compare two counties' properties row by row. Each row says which side is riskier
+ * ('a', 'b' or null when equal, missing or not a risk measure). Returns null for a bad pair.
+ */
+export function compareCounties(a, b) {
+  if (!a || !b || a.fips === b.fips) return null
+  return COMPARE_ROWS.map(([key, label, worse]) => {
+    const va = Number.isFinite(a[key]) ? a[key] : null
+    const vb = Number.isFinite(b[key]) ? b[key] : null
+    let riskier = null
+    if (worse && va != null && vb != null && va !== vb) {
+      riskier = (worse === 'high' ? va > vb : va < vb) ? 'a' : 'b'
+    }
+    return { key, label, a: va, b: vb, riskier }
+  })
+}

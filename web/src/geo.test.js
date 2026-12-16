@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -133,5 +133,25 @@ describe('countyOptions', () => {
       { fips: '45079', name: 'Richland' },
     ])
     expect(countyOptions(undefined)).toEqual([])
+  })
+})
+
+describe('compareCounties', () => {
+  const a = { fips: '45019', risk_prob: 0.9, exp_decl_decade: 1.4, fema_hurricane_decl: 7, hu_storms_100km: 30, mh_storms_200km: 9, max_wind_100km_kt: 120, dist_coast_km: 2, population: 400000 }
+  const b = { fips: '45045', risk_prob: 0.2, exp_decl_decade: 0.4, fema_hurricane_decl: 2, hu_storms_100km: 10, mh_storms_200km: 3, max_wind_100km_kt: 70, dist_coast_km: 300, population: 500000 }
+  it('marks the riskier side, with distance to coast reversed and population neutral', () => {
+    const rows = compareCounties(a, b)
+    const by = Object.fromEntries(rows.map((r) => [r.key, r.riskier]))
+    expect(by.risk_prob).toBe('a')
+    expect(by.dist_coast_km).toBe('a')
+    expect(by.population).toBe(null)
+    expect(compareCounties(b, a).find((r) => r.key === 'risk_prob').riskier).toBe('b')
+  })
+  it('handles ties, missing values and bad pairs', () => {
+    const rows = compareCounties({ ...a, fema_hurricane_decl: null }, { ...b, hu_storms_100km: 30 })
+    expect(rows.find((r) => r.key === 'fema_hurricane_decl')).toMatchObject({ a: null, riskier: null })
+    expect(rows.find((r) => r.key === 'hu_storms_100km').riskier).toBe(null)
+    expect(compareCounties(a, a)).toBe(null)
+    expect(compareCounties(a, null)).toBe(null)
   })
 })

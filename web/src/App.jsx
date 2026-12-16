@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -53,6 +53,7 @@ export default function App() {
   const [radius, setRadius] = useState(40)
   const [tab, setTab] = useState('county')
   const [copied, setCopied] = useState(false)
+  const [compareFips, setCompareFips] = useState('')
   // Which printable report the print stylesheet shows: the picked county, or the statewide summary.
   const [printMode, setPrintMode] = useState('county')
   const [printRequest, setPrintRequest] = useState(0)
@@ -100,6 +101,8 @@ export default function App() {
     const f = counties?.features.find((x) => x.properties.fips === fips)
     if (f) { setSelected(f.properties); setTab('county') }
   }
+  const other = compareFips && compareFips !== selected?.fips ? counties?.features.find((x) => x.properties.fips === compareFips)?.properties : null
+  const comparison = compareCounties(selected, other)
   const storm = storms?.find((s) => s.id === stormId)
   const nearby = pick && shelters ? sheltersWithin(pick, shelters, radius) : []
 
@@ -264,6 +267,34 @@ export default function App() {
                     <li key={s.name + s.year}><span><b>{s.name}</b> {s.year}</span><span className="kb-pill kb-pill--neutral num">{s.wind_kt} kt · {s.km} km</span></li>
                   ))}
                 </ul>
+                <h4 className="kb-section-title sr-subhead">Compare with another county</h4>
+                <label className="kb-field sr-compare-pick"><span className="sr-sr-only">Compare {selected.name} with</span>
+                  <select className="kb-select" value={other ? compareFips : ''} onChange={(e) => setCompareFips(e.target.value)}>
+                    <option value="">Choose a county to compare…</option>
+                    {countyList.filter((c) => c.fips !== selected.fips).map((c) => <option key={c.fips} value={c.fips}>{c.name}</option>)}
+                  </select>
+                </label>
+                {comparison && (
+                  <div className="kb-table-wrap">
+                    <table className="kb-table sr-table sr-compare">
+                      <caption className="sr-sr-only">{selected.name} compared with {other.name}; the riskier value in each row is marked</caption>
+                      <thead><tr><th scope="col">Measure</th><th scope="col" className="num">{selected.name}</th><th scope="col" className="num">{other.name}</th></tr></thead>
+                      <tbody>
+                        {comparison.map((r) => (
+                          <tr key={r.key}>
+                            <td>{r.label}</td>
+                            {['a', 'b'].map((side) => {
+                              const v = r[side]
+                              const text = v == null ? '—' : r.key === 'risk_prob' ? pct(v) : fmt(v)
+                              return <td key={side} className="num">{r.riskier === side ? <b>{text}<span className="sr-sr-only"> (riskier)</span></b> : text}</td>
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="sr-hint">Bold marks the riskier value in each row. Population is shown for context.</p>
+                  </div>
+                )}
                 <div className="sr-actions">
                   <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => printReport('county')}>
                     Print or save county report (PDF)
