@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -54,6 +54,27 @@ export default function App() {
   const [tab, setTab] = useState('county')
   const [copied, setCopied] = useState(false)
   const [compareFips, setCompareFips] = useState('')
+  const [locStatus, setLocStatus] = useState('')
+  const [locating, setLocating] = useState(false)
+  const useMyLocation = () => {
+    if (!navigator.geolocation) { setLocStatus('This browser cannot share a location. Tap the map instead.'); return }
+    setLocating(true)
+    setLocStatus('Finding your location…')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false)
+        const r = locationPoint(pos.coords)
+        if (!r) setLocStatus('Could not read your location. Tap the map instead.')
+        else if (r.outside) setLocStatus('You appear to be outside South Carolina. Tap the map to pick a spot.')
+        else { setPick(r.point); setLocStatus('Pin dropped at your location.') }
+      },
+      (err) => {
+        setLocating(false)
+        setLocStatus(err?.code === 1 ? 'Location permission was declined. Tap the map instead.' : 'Could not get your location. Tap the map instead.')
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    )
+  }
   // Which printable report the print stylesheet shows: the picked county, or the statewide summary.
   const [printMode, setPrintMode] = useState('county')
   const [printRequest, setPrintRequest] = useState(0)
@@ -184,7 +205,7 @@ export default function App() {
                 {nearby.map((s) => <Polyline key={s.shelter_id} positions={[pick, [s.lat, s.lon]]} pathOptions={{ color: '#0369a1', dashArray: '4 5', weight: 1.75 }} />)}
               </>
             )}
-            <ClickToPick onPick={(ll) => { if (tab === 'shelters') setPick(ll) }} />
+            <ClickToPick onPick={(ll) => { if (tab === 'shelters') { setPick(ll); setLocStatus('') } }} />
           </MapContainer>
           <div className="sr-legend kb-card kb-card--pad-sm" aria-label="Map legend">
             <span className="sr-legend__title">{colorBy === 'tier' ? 'County risk tier' : 'FEMA declarations / decade'}</span>
@@ -312,6 +333,11 @@ export default function App() {
                 <label className="kb-field">Search radius <b className="sr-radius num">{radius} km</b>
                   <input className="kb-range" type="range" min="10" max="150" step="5" value={radius} onChange={(e) => setRadius(+e.target.value)} />
                 </label>
+                <div className="sr-locate">
+                  <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={useMyLocation} disabled={locating}>Use my location</button>
+                  <span className="sr-locate__note">Stays on this device. Nothing is sent or saved.</span>
+                </div>
+                <p className="sr-locate__status" role="status">{locStatus}</p>
                 {!pick && (
                   <div className="kb-empty">
                     <div className="kb-empty__icon" aria-hidden="true">⌂</div>

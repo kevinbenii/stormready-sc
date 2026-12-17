@@ -17,6 +17,23 @@ export function sheltersWithin(point, shelters, radiusKm, limit = 5) {
     .slice(0, limit)
 }
 
+// South Carolina bounding box with a ~50 km margin, so border towns still count.
+export const SC_PICK_BOUNDS = { south: 31.6, north: 35.7, west: -83.9, east: -78.0 }
+
+/**
+ * Turn a browser geolocation reading into a map point, or null when it is not usable.
+ * Returns { point } inside SC, or { outside: true } for a valid reading elsewhere.
+ * The reading stays in the browser: nothing is sent anywhere.
+ */
+export function locationPoint(coords) {
+  const lat = Number(coords?.latitude)
+  const lng = Number(coords?.longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
+  const b = SC_PICK_BOUNDS
+  if (lat < b.south || lat > b.north || lng < b.west || lng > b.east) return { outside: true }
+  return { point: { lat: Math.round(lat * 1e4) / 1e4, lng: Math.round(lng * 1e4) / 1e4 } }
+}
+
 export const TIER_COLORS = { 'Very high': '#b42318', High: '#e8590c', Moderate: '#f2b705', Low: '#7fb069' }
 
 /** Sequential color for expected declarations per decade (0 → ~2). */

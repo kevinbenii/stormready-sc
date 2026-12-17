@@ -103,3 +103,9 @@ body { background: var(--kb-bg); }
   .sr-report__ranked td, .sr-report__ranked th { padding: 1.5pt 4pt; }
   .sr-report__ranked thead { display: table-header-group; }
 }
+
+/* "Use my location" row in the Nearest shelter tab */
+.sr-locate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sr-locate__note { font-size: 12px; color: var(--kb-muted, #64748b); }
+.sr-locate__status { margin: 0; font-size: 13px; min-height: 0; }
+.sr-locate__status:empty { display: none; }

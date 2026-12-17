@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -153,5 +153,21 @@ describe('compareCounties', () => {
     expect(rows.find((r) => r.key === 'hu_storms_100km').riskier).toBe(null)
     expect(compareCounties(a, a)).toBe(null)
     expect(compareCounties(a, null)).toBe(null)
+  })
+})
+
+describe('locationPoint', () => {
+  it('accepts a reading inside South Carolina and rounds it to about 10 m', () => {
+    expect(locationPoint({ latitude: 32.776543, longitude: -79.931098 })).toEqual({ point: { lat: 32.7765, lng: -79.9311 } })
+  })
+  it('flags a valid reading outside South Carolina', () => {
+    expect(locationPoint({ latitude: 40.71, longitude: -74.0 })).toEqual({ outside: true })
+  })
+  it('rejects missing, non-numeric or impossible readings', () => {
+    expect(locationPoint(null)).toBeNull()
+    expect(locationPoint({ latitude: 'x', longitude: -80 })).toBeNull()
+    expect(locationPoint({ latitude: NaN, longitude: -80 })).toBeNull()
+    expect(locationPoint({ latitude: 95, longitude: -80 })).toBeNull()
+    expect(locationPoint({ latitude: 33, longitude: Infinity })).toBeNull()
   })
 })
