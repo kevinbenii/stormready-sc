@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -373,6 +373,7 @@ export default function App() {
                     </tbody>
                   </table>
                 </div>
+                <DriverChart coefs={metrics.logit_coefficients_standardized} />
                 {metrics.forward_check_sc && (
                   <div className="kb-callout kb-callout--accent"><span><b>Out-of-time check.</b> Hurricane Ian 2022: {metrics.forward_check_sc.Ian.ia_counties_in_model_top10}/{metrics.forward_check_sc.Ian.ia_counties} housing-aid counties were in the model's top 10. Hurricane Helene 2024 hit the Upstate inland and the model missed it (AUC {metrics.forward_check_sc.Helene.roc_auc}), which is why v0.2 adds rainfall and terrain.</span></div>
                 )}
@@ -387,6 +388,26 @@ export default function App() {
       <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
         note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
     </div>
+  )
+}
+
+function DriverChart({ coefs }) {
+  const rows = coefficientRows(coefs)
+  if (!rows.length) return null
+  return (
+    <figure className="sr-drivers">
+      <figcaption><b>What drives the score.</b> Standardized model weights, largest first. Blue raises the risk, gray lowers it.</figcaption>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.key}>
+            <span className="sr-drivers__label">{r.label}</span>
+            <span className="sr-drivers__track" aria-hidden="true"><span className={`sr-drivers__bar sr-drivers__bar--${r.direction}`} style={{ width: `${Math.round(r.share * 100)}%` }} /></span>
+            <span className="sr-drivers__value num">{r.direction} · {Math.abs(r.weight).toFixed(2)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="sr-drivers__note">Storm counts overlap, so weights are read together: a county near many tropical storms but few hurricanes scores lower than one where those storms were hurricanes.</p>
+    </figure>
   )
 }
 

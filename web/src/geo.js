@@ -176,3 +176,33 @@ export function compareCounties(a, b) {
     return { key, label, a: va, b: vb, riskier }
   })
 }
+
+// Plain-language names for the model's inputs (keys from metrics.json).
+export const FEATURE_LABELS = {
+  hu_rate_200km: 'Hurricanes passing within 200 km (per decade)',
+  hu_rate_100km: 'Hurricanes passing within 100 km (per decade)',
+  hu_hours_100km: 'Hours of hurricane winds within 100 km',
+  ts_rate_100km: 'Tropical storms within 100 km (per decade)',
+  ts_rate_200km: 'Tropical storms within 200 km (per decade)',
+  mh_rate_100km: 'Major hurricanes within 100 km (per decade)',
+  mh_rate_200km: 'Major hurricanes within 200 km (per decade)',
+  max_wind_100km_kt: 'Strongest wind within 100 km',
+  log_dist_coast_km: 'Distance to the coast',
+  log_pop: 'Population',
+  landfalls_150km: 'Landfalls within 150 km',
+}
+
+/**
+ * Standardized logistic-regression weights as rows for a "what drives the score" chart,
+ * largest effect first. share = |weight| / largest |weight| (0-1). Unknown or bad values are skipped.
+ */
+export function coefficientRows(coefs, limit = 6) {
+  if (!coefs || typeof coefs !== 'object') return []
+  const rows = Object.entries(coefs)
+    .filter(([key, w]) => Object.hasOwn(FEATURE_LABELS, key) && Number.isFinite(w) && w !== 0)
+    .map(([key, w]) => ({ key, label: FEATURE_LABELS[key], weight: w, direction: w > 0 ? 'raises' : 'lowers' }))
+    .sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight) || x.key.localeCompare(y.key))
+    .slice(0, limit)
+  const top = rows.length ? Math.abs(rows[0].weight) : 1
+  return rows.map((r) => ({ ...r, share: Math.abs(r.weight) / top }))
+}

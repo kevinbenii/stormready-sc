@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -169,5 +169,22 @@ describe('locationPoint', () => {
     expect(locationPoint({ latitude: NaN, longitude: -80 })).toBeNull()
     expect(locationPoint({ latitude: 95, longitude: -80 })).toBeNull()
     expect(locationPoint({ latitude: 33, longitude: Infinity })).toBeNull()
+  })
+})
+
+describe('coefficientRows', () => {
+  const coefs = { hu_rate_200km: 2.21, ts_rate_100km: -2.204, max_wind_100km_kt: 2.147, log_dist_coast_km: -1.56, log_pop: 0.284, mystery: 9, landfalls_150km: 0, hu_hours_100km: NaN }
+  it('sorts by size, labels each input and says which way it pushes', () => {
+    const rows = coefficientRows(coefs)
+    expect(rows.map((r) => r.key)).toEqual(['hu_rate_200km', 'ts_rate_100km', 'max_wind_100km_kt', 'log_dist_coast_km', 'log_pop'])
+    expect(rows[0]).toMatchObject({ direction: 'raises', share: 1 })
+    expect(rows[3]).toMatchObject({ label: 'Distance to the coast', direction: 'lowers' })
+    expect(rows[3].share).toBeCloseTo(1.56 / 2.21, 5)
+  })
+  it('skips unknown, zero and non-numeric weights and respects the limit', () => {
+    expect(coefficientRows(coefs).some((r) => ['mystery', 'landfalls_150km', 'hu_hours_100km'].includes(r.key))).toBe(false)
+    expect(coefficientRows(coefs, 2)).toHaveLength(2)
+    expect(coefficientRows(null)).toEqual([])
+    expect(coefficientRows({ __proto__: 1, constructor: 3 })).toEqual([])
   })
 })
