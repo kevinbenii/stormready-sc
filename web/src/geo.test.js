@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -186,5 +186,43 @@ describe('coefficientRows', () => {
     expect(coefficientRows(coefs, 2)).toHaveLength(2)
     expect(coefficientRows(null)).toEqual([])
     expect(coefficientRows({ __proto__: 1, constructor: 3 })).toEqual([])
+  })
+})
+
+describe('stormCategory', () => {
+  it('maps knots to Saffir-Simpson labels at the boundaries', () => {
+    expect(stormCategory(30)).toBe('Tropical depression')
+    expect(stormCategory(34)).toBe('Tropical storm')
+    expect(stormCategory(64)).toBe('Category 1')
+    expect(stormCategory(96)).toBe('Category 3')
+    expect(stormCategory(137)).toBe('Category 5')
+    expect(stormCategory('x')).toBe('Unknown')
+  })
+})
+
+describe('stormSummary', () => {
+  const features = [
+    { properties: { fips: '45019', name: 'Charleston', lat: 32.8, lon: -79.95 } },
+    { properties: { fips: '45045', name: 'Greenville', lat: 34.9, lon: -82.37 } },
+    { properties: { fips: '45079', name: 'Richland', lat: 34.02, lon: -80.9 } },
+  ]
+  const storm = { name: 'Test', year: 1989, peak_near_sc_kt: 120, track: [[31.0, -79.0, 140], [32.8, -80.0, 120], [35.0, -81.0, 60]] }
+  it('reports peak strength and counties within range, closest first', () => {
+    const s = stormSummary(storm, features)
+    expect(s.peakKt).toBe(140)
+    expect(s.peakCategory).toBe('Category 5')
+    expect(s.nearScCategory).toBe('Category 4')
+    expect(s.counties.map((c) => c.name)).toEqual(['Charleston', 'Richland'])
+    expect(s.counties[0].km).toBeLessThan(10)
+    expect(s.counties[0].kt).toBe(120)
+  })
+  it('measures distance to the segment, not just the track points', () => {
+    const s = stormSummary({ name: 'Line', year: 2000, track: [[34.02, -84.0, 50], [34.02, -78.0, 50]] }, features)
+    expect(s.counties.find((c) => c.name === 'Richland').km).toBe(0)
+  })
+  it('returns null for a missing or malformed track and skips bad points', () => {
+    expect(stormSummary(null, features)).toBeNull()
+    expect(stormSummary({ track: [['a', 1, 2]] }, features)).toBeNull()
+    expect(stormSummary({ name: 'One', track: [[32.8, -79.95, 70], [1, 2]] }, features).counties[0].name).toBe('Charleston')
   })
 })

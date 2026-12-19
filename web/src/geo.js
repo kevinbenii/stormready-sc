@@ -206,3 +206,58 @@ export function coefficientRows(coefs, limit = 6) {
   const top = rows.length ? Math.abs(rows[0].weight) : 1
   return rows.map((r) => ({ ...r, share: Math.abs(r.weight) / top }))
 }
+
+/** Saffir-Simpson label for a wind speed in knots. */
+export function stormCategory(kt) {
+  const v = Number(kt)
+  if (!Number.isFinite(v) || v < 0) return 'Unknown'
+  if (v < 34) return 'Tropical depression'
+  if (v < 64) return 'Tropical storm'
+  if (v < 83) return 'Category 1'
+  if (v < 96) return 'Category 2'
+  if (v < 113) return 'Category 3'
+  if (v < 137) return 'Category 4'
+  return 'Category 5'
+}
+
+// Distance (km) from a point to a track segment, in a flat projection centred on the point.
+function pointToSegment(lat, lon, a, b) {
+  const kx = 111.32 * Math.cos((lat * Math.PI) / 180)
+  const ky = 110.574
+  const ax = (a[1] - lon) * kx, ay = (a[0] - lat) * ky
+  const bx = (b[1] - lon) * kx, by = (b[0] - lat) * ky
+  const dx = bx - ax, dy = by - ay
+  const len2 = dx * dx + dy * dy
+  const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0
+  return { km: Math.hypot(ax + t * dx, ay + t * dy), kt: a[2] + t * (b[2] - a[2]) }
+}
+
+/**
+ * Summary of one historical storm for the map panel: peak strength over its life,
+ * strength near SC, and the SC counties whose center it passed within `withinKm`, closest first.
+ */
+export function stormSummary(storm, features, withinKm = 100) {
+  const track = Array.isArray(storm?.track) ? storm.track.filter((p) => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite)) : []
+  if (!track.length) return null
+  const peakKt = Math.max(...track.map((p) => p[2]))
+  const counties = []
+  for (const f of features || []) {
+    const c = f?.properties
+    if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue
+    let best = { km: Infinity, kt: 0 }
+    const segs = track.length === 1 ? [[track[0], track[0]]] : track.slice(1).map((p, i) => [track[i], p])
+    for (const [a, b] of segs) {
+      const d = pointToSegment(c.lat, c.lon, a, b)
+      if (d.km < best.km) best = d
+    }
+    if (best.km <= withinKm) counties.push({ fips: c.fips, name: c.name, km: Math.round(best.km), kt: Math.round(best.kt / 5) * 5 })
+  }
+  counties.sort((a, b) => a.km - b.km || a.name.localeCompare(b.name))
+  const nearScKt = Number.isFinite(storm.peak_near_sc_kt) ? storm.peak_near_sc_kt : null
+  return {
+    name: String(storm.name ?? ''), year: storm.year,
+    peakKt, peakCategory: stormCategory(peakKt),
+    nearScKt, nearScCategory: nearScKt == null ? null : stormCategory(nearScKt),
+    counties,
+  }
+}

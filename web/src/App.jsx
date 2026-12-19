@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -125,6 +125,7 @@ export default function App() {
   const other = compareFips && compareFips !== selected?.fips ? counties?.features.find((x) => x.properties.fips === compareFips)?.properties : null
   const comparison = compareCounties(selected, other)
   const storm = storms?.find((s) => s.id === stormId)
+  const stormInfo = useMemo(() => (storm && counties ? stormSummary(storm, counties.features) : null), [storm, counties])
   const nearby = pick && shelters ? sheltersWithin(pick, shelters, radius) : []
 
   const style = (f) => {
@@ -237,6 +238,7 @@ export default function App() {
                 ))}
               </select>
             </label>
+            {stormInfo && <StormCard info={stormInfo} onPick={pickCounty} />}
             <label className="kb-check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all {storms?.length ?? ''} historical tracks</label>
             <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties} onClick={() => downloadCsv(counties)}>
               Download county risk table (CSV)
@@ -408,6 +410,36 @@ function DriverChart({ coefs }) {
       </ul>
       <p className="sr-drivers__note">Storm counts overlap, so weights are read together: a county near many tropical storms but few hurricanes scores lower than one where those storms were hurricanes.</p>
     </figure>
+  )
+}
+
+function StormCard({ info, onPick }) {
+  const shown = info.counties.slice(0, 6)
+  const more = info.counties.length - shown.length
+  return (
+    <div className="sr-storm" aria-live="polite">
+      <p className="sr-storm__head">
+        <b>{info.name} {info.year}</b>: peak {info.peakKt} kt ({info.peakCategory})
+        {info.nearScKt != null && <>, {info.nearScKt} kt near SC ({info.nearScCategory})</>}
+      </p>
+      {info.counties.length === 0 ? (
+        <p className="sr-hint">Its center stayed more than 100 km from every county center.</p>
+      ) : (
+        <>
+          <p className="sr-hint">Passed within 100 km of {info.counties.length} county {info.counties.length === 1 ? 'center' : 'centers'}, closest first:</p>
+          <ul className="sr-storm__list">
+            {shown.map((c) => (
+              <li key={c.fips}>
+                <button type="button" className="sr-storm__county" onClick={() => onPick(c.fips)} aria-label={`Open ${c.name} County, ${c.km} km from the track at about ${c.kt} knots`}>
+                  {c.name} <span className="num">{c.km} km · {c.kt} kt</span>
+                </button>
+              </li>
+            ))}
+            {more > 0 && <li className="sr-hint">+{more} more</li>}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }
 
