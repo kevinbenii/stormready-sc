@@ -104,18 +104,56 @@ export function countyReportStats(fips, features) {
 }
 
 /**
+ * Share link hash like "#county=45019&storm=AL111989" split into validated parts.
+ * county = 5-digit FIPS, storm = HURDAT2 id (AL + 6 digits) or "none". Anything else is dropped.
+ */
+export function parseShareHash(hash) {
+  const out = { county: null, storm: null }
+  const raw = String(hash ?? '').slice(0, 64).replace(/^#/, '')
+  for (const part of raw.split('&')) {
+    const [k, v = ''] = part.split('=')
+    if (k === 'county' && /^\d{5}$/.test(v)) out.county = v
+    else if (k === 'storm' && /^(AL\d{6}|none)$/.test(v)) out.storm = v
+  }
+  return out
+}
+
+/**
  * County FIPS from a share link hash like "#county=45019". Returns the matching county's
  * properties, or null when the hash is missing, malformed or names no SC county.
  */
 export function countyFromHash(hash, features) {
-  const m = /^#?county=(\d{5})$/.exec(String(hash ?? '').slice(0, 32))
-  if (!m || !Array.isArray(features)) return null
-  return features.find((f) => f.properties?.fips === m[1])?.properties ?? null
+  const { county } = parseShareHash(hash)
+  if (!county || !Array.isArray(features)) return null
+  return features.find((f) => f.properties?.fips === county)?.properties ?? null
+}
+
+/**
+ * Storm track id from a share link hash. Returns '' for "storm=none" (no track shown),
+ * the id when it names a storm in the list, and null when the hash has no usable storm.
+ */
+export function stormFromHash(hash, storms) {
+  const { storm } = parseShareHash(hash)
+  if (storm === 'none') return ''
+  if (!storm || !Array.isArray(storms)) return null
+  return storms.some((s) => s?.id === storm) ? storm : null
 }
 
 /** Hash for a county share link; empty when no valid county is picked. */
 export function countyHash(fips) {
   return /^\d{5}$/.test(String(fips ?? '')) ? `#county=${fips}` : ''
+}
+
+/**
+ * Hash for a share link holding the picked county and storm track. The storm part is left out
+ * when it is the default track, so plain county links stay short. Empty when nothing to share.
+ */
+export function shareHash(fips, stormId, defaultStorm) {
+  const parts = []
+  if (/^\d{5}$/.test(String(fips ?? ''))) parts.push(`county=${fips}`)
+  const storm = stormId === '' ? 'none' : String(stormId ?? '')
+  if (storm !== String(defaultStorm ?? '') && /^(AL\d{6}|none)$/.test(storm)) parts.push(`storm=${storm}`)
+  return parts.length ? `#${parts.join('&')}` : ''
 }
 
 const TIER_ORDER = ['Very high', 'High', 'Moderate', 'Low']

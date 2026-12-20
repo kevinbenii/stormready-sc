@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
+const DEFAULT_STORM = 'AL111989'
 const FEATURED = ['AL111989', 'AL141954', 'AL081959', 'AL081999', 'AL142016', 'AL062018', 'AL052019', 'AL092022', 'AL102023']
 
 function useJson(name, onError) {
@@ -47,7 +48,7 @@ export default function App() {
 
   const [colorBy, setColorBy] = useState('tier')
   const [selected, setSelected] = useState(null)
-  const [stormId, setStormId] = useState('AL111989')
+  const [stormId, setStormId] = useState(DEFAULT_STORM)
   const [showAll, setShowAll] = useState(false)
   const [pick, setPick] = useState(null)
   const [radius, setRadius] = useState(40)
@@ -89,26 +90,37 @@ export default function App() {
   }, [])
   const printReport = (mode) => { setPrintMode(mode); setPrintRequest((n) => n + 1) }
 
-  // Share links: #county=<FIPS> opens that county; picking a county updates the address bar.
+  // Share links: #county=<FIPS>&storm=<id> opens that county and storm track; picking either
+  // updates the address bar. Writing waits until the link has been read once (hashReady).
+  const [hashReady, setHashReady] = useState(false)
+  const [copiedFor, setCopiedFor] = useState('')
   useEffect(() => {
-    if (!counties) return
+    if (!counties || !storms) return
     const fromHash = () => {
       const c = countyFromHash(window.location.hash, counties.features)
       if (c) { setSelected(c); setTab('county') }
+      const s = stormFromHash(window.location.hash, storms)
+      if (s !== null) setStormId(s)
+      setHashReady(true)
     }
     fromHash()
     window.addEventListener('hashchange', fromHash)
     return () => window.removeEventListener('hashchange', fromHash)
-  }, [counties])
+  }, [counties, storms])
   useEffect(() => {
     setCopied(false)
-    if (!selected) return
-    const h = countyHash(selected.fips)
-    if (h && window.location.hash !== h) window.history.replaceState(null, '', h)
-  }, [selected])
-  const copyLink = () => {
-    const url = window.location.href.split('#')[0] + countyHash(selected?.fips)
-    navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false))
+    setCopiedFor('')
+    if (!hashReady) return
+    const h = shareHash(selected?.fips, stormId, DEFAULT_STORM)
+    if (window.location.hash === h) return
+    window.history.replaceState(null, '', h || window.location.pathname + window.location.search)
+  }, [selected, stormId, hashReady])
+  const copyLink = (what) => {
+    const url = window.location.href.split('#')[0] + shareHash(selected?.fips, stormId, DEFAULT_STORM)
+    navigator.clipboard?.writeText(url).then(
+      () => { setCopied(what === 'county'); setCopiedFor(what) },
+      () => { setCopied(false); setCopiedFor('') },
+    )
   }
 
   const stormList = useMemo(() => {
@@ -239,6 +251,12 @@ export default function App() {
               </select>
             </label>
             {stormInfo && <StormCard info={stormInfo} onPick={pickCounty} />}
+            {stormInfo && (
+              <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={() => copyLink('storm')}>
+                {copiedFor === 'storm' ? 'Link copied' : `Copy link to ${stormInfo.name} ${stormInfo.year}`}
+              </button>
+            )}
+            <span className="sr-sr-only" aria-live="polite">{copiedFor === 'storm' ? 'Storm link copied to clipboard' : ''}</span>
             <label className="kb-check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all {storms?.length ?? ''} historical tracks</label>
             <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties} onClick={() => downloadCsv(counties)}>
               Download county risk table (CSV)
@@ -322,11 +340,11 @@ export default function App() {
                   <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => printReport('county')}>
                     Print or save county report (PDF)
                   </button>
-                  <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={copyLink}>
+                  <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={() => copyLink('county')}>
                     {copied ? 'Link copied' : 'Copy link to this county'}
                   </button>
                 </div>
-                <span className="sr-sr-only" aria-live="polite">{copied ? 'Link copied to clipboard' : ''}</span>
+                <span className="sr-sr-only" aria-live="polite">{copiedFor === 'county' ? 'Link copied to clipboard' : ''}</span>
               </div>
             )}
 

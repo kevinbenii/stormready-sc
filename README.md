@@ -60,7 +60,7 @@ FEMA declarations per county (label only) ────────────�
 - **Download the county risk table as CSV** (all 46 counties, sorted by model probability) for spreadsheets and planning reports
 - **Print or save a one-page county risk report (PDF)**: tier, probability, statewide rank, storm exposure, strongest nearby hurricanes, model notes
 - **Print or save a statewide summary (PDF)**: counties and share of residents in each risk tier, plus all 46 counties ranked by model probability
-- **Share a county**: links like `#county=45019` open straight to that county (Copy link button in the county card)
+- **Share a county or storm**: links like `#county=45019&storm=AL092022` open straight to that county and hurricane track (Copy link buttons in the county card and under the storm summary)
 
 ## SQL
 

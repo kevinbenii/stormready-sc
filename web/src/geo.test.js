@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -93,6 +93,34 @@ describe('county share links', () => {
     expect(countyHash('45019')).toBe('#county=45019')
     expect(countyHash('x')).toBe('')
     expect(countyHash(null)).toBe('')
+  })
+})
+
+describe('storm share links', () => {
+  const storms = [{ id: 'AL111989' }, { id: 'AL092022' }]
+  it('parses county and storm in either order and drops junk', () => {
+    expect(parseShareHash('#county=45019&storm=AL092022')).toEqual({ county: '45019', storm: 'AL092022' })
+    expect(parseShareHash('storm=none&county=45045')).toEqual({ county: '45045', storm: 'none' })
+    expect(parseShareHash('#storm=AL09<img>&county=1')).toEqual({ county: null, storm: null })
+    expect(parseShareHash(undefined)).toEqual({ county: null, storm: null })
+  })
+  it('still opens the county when a storm is in the link', () => {
+    const feats = [{ properties: { fips: '45019', name: 'Charleston' } }]
+    expect(countyFromHash('#county=45019&storm=AL092022', feats).name).toBe('Charleston')
+  })
+  it('finds only storms in the list; "none" means no track', () => {
+    expect(stormFromHash('#storm=AL092022', storms)).toBe('AL092022')
+    expect(stormFromHash('#storm=AL012000', storms)).toBeNull()
+    expect(stormFromHash('#storm=none', storms)).toBe('')
+    expect(stormFromHash('#county=45019', storms)).toBeNull()
+    expect(stormFromHash('#storm=AL092022', null)).toBeNull()
+  })
+  it('builds a hash that leaves out the default storm', () => {
+    expect(shareHash('45019', 'AL111989', 'AL111989')).toBe('#county=45019')
+    expect(shareHash('45019', 'AL092022', 'AL111989')).toBe('#county=45019&storm=AL092022')
+    expect(shareHash(null, '', 'AL111989')).toBe('#storm=none')
+    expect(shareHash(null, 'AL111989', 'AL111989')).toBe('')
+    expect(shareHash('x', 'bad"id', 'AL111989')).toBe('')
   })
 })
 
