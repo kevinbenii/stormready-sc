@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -27,12 +27,12 @@ function ClickToPick({ onPick }) {
 const fmt = (n) => (n == null ? '—' : n.toLocaleString())
 const pct = (x) => `${(x * 100).toFixed(0)}%`
 
-function downloadCsv(counties) {
-  const blob = new Blob([countiesToCsv(counties.features)], { type: 'text/csv;charset=utf-8' })
+function downloadText(text, fileName) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'stormready-sc-county-risk.csv'
+  a.download = fileName
   document.body.appendChild(a)
   a.click()
   a.remove()
@@ -256,9 +256,14 @@ export default function App() {
                 {copiedFor === 'storm' ? 'Link copied' : `Copy link to ${stormInfo.name} ${stormInfo.year}`}
               </button>
             )}
+            {stormInfo && stormInfo.counties.length > 0 && (
+              <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={() => downloadText(stormCountiesCsv(stormInfo, counties.features), `stormready-sc-${stormFileSlug(stormInfo)}-counties.csv`)}>
+                Download {stormInfo.counties.length} counties near {stormInfo.name} (CSV)
+              </button>
+            )}
             <span className="sr-sr-only" aria-live="polite">{copiedFor === 'storm' ? 'Storm link copied to clipboard' : ''}</span>
             <label className="kb-check"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all {storms?.length ?? ''} historical tracks</label>
-            <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties} onClick={() => downloadCsv(counties)}>
+            <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties} onClick={() => downloadText(countiesToCsv(counties.features), 'stormready-sc-county-risk.csv')}>
               Download county risk table (CSV)
             </button>
             <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" disabled={!counties || !metrics} onClick={() => printReport('state')}>

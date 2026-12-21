@@ -58,6 +58,7 @@ FEMA declarations per county (label only) ────────────�
 - **Nearest shelter finder:** click the map or tap "Use my location" (stays in the browser), set a search radius, see the closest shelters with distances
 - Model card with live metrics from `reports/metrics.json`
 - **Download the county risk table as CSV** (all 46 counties, sorted by model probability) for spreadsheets and planning reports
+- **Download the counties near a storm as CSV** (closest approach, estimated wind and category there, plus each county's risk tier) from the storm summary
 - **Print or save a one-page county risk report (PDF)**: tier, probability, statewide rank, storm exposure, strongest nearby hurricanes, model notes
 - **Print or save a statewide summary (PDF)**: counties and share of residents in each risk tier, plus all 46 counties ranked by model probability
 - **Share a county or storm**: links like `#county=45019&storm=AL092022` open straight to that county and hurricane track (Copy link buttons in the county card and under the storm summary)

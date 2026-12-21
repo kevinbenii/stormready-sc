@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -252,5 +252,30 @@ describe('stormSummary', () => {
     expect(stormSummary(null, features)).toBeNull()
     expect(stormSummary({ track: [['a', 1, 2]] }, features)).toBeNull()
     expect(stormSummary({ name: 'One', track: [[32.8, -79.95, 70], [1, 2]] }, features).counties[0].name).toBe('Charleston')
+  })
+})
+
+describe('stormCountiesCsv', () => {
+  const features = [
+    { properties: { fips: '45019', name: 'Charleston', lat: 32.8, lon: -79.95, risk_tier: 'Very high', risk_prob: 0.97, population: 408235 } },
+    { properties: { fips: '45079', name: 'Richland', lat: 34.02, lon: -80.9, risk_tier: 'High', risk_prob: 0.6, population: 416147 } },
+  ]
+  const storm = { name: 'Test', year: 1989, peak_near_sc_kt: 120, track: [[31.0, -79.0, 140], [32.8, -80.0, 120], [35.0, -81.0, 60]] }
+  it('lists counties closest first with county risk columns and a source note', () => {
+    const lines = stormCountiesCsv(stormSummary(storm, features), features).trim().split('\r\n')
+    expect(lines[0]).toContain('"Closest approach to county center (km)"')
+    expect(lines[1]).toMatch(/^"Charleston","45019",\d+,\d+,"Category \d","Very high",0\.97,408235$/)
+    expect(lines[2]).toContain('"Richland"')
+    expect(lines.at(-1)).toContain('Test 1989')
+  })
+  it('neutralises formula-like names', () => {
+    const csv = stormCountiesCsv({ name: '=X', year: 1, counties: [{ fips: '1', name: '=cmd()', km: 1, kt: 50 }] }, [])
+    expect(csv).toContain(`"'=cmd()"`)
+    expect(csv).not.toMatch(/(^|,)"=/m)
+  })
+  it('builds a safe file slug', () => {
+    expect(stormFileSlug({ name: 'Hugo', year: 1989 })).toBe('hugo-1989')
+    expect(stormFileSlug({ name: '../<x>', year: '' })).toBe('x')
+    expect(stormFileSlug({})).toBe('storm')
   })
 })

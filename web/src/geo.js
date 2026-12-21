@@ -299,3 +299,25 @@ export function stormSummary(storm, features, withinKm = 100) {
     counties,
   }
 }
+
+export const STORM_CSV_COLUMNS = [
+  'County', 'FIPS', 'Closest approach to county center (km)', 'Estimated wind there (kt)', 'Strength there',
+  'Risk tier', 'Model probability', 'Population',
+]
+
+/** Counties near one storm's track as CSV text, closest first (from stormSummary output). */
+export function stormCountiesCsv(info, features) {
+  const byFips = new Map((features || []).map((f) => [f?.properties?.fips, f.properties]))
+  const rows = (info?.counties || []).map((c) => {
+    const p = byFips.get(c.fips) || {}
+    return [c.name, c.fips, c.km, c.kt, stormCategory(c.kt), p.risk_tier, p.risk_prob, p.population].map(csvCell).join(',')
+  })
+  const note = csvCell(`${info?.name ?? ''} ${info?.year ?? ''}: counties whose center the track passed within 100 km. Wind is interpolated along the track (NOAA HURDAT2), rounded to 5 kt.`)
+  return [STORM_CSV_COLUMNS.map(csvCell).join(','), ...rows, note].join('\r\n') + '\r\n'
+}
+
+/** Safe file name part for a storm CSV, e.g. "hugo-1989". */
+export function stormFileSlug(info) {
+  const slug = `${info?.name ?? ''}-${info?.year ?? ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return slug.slice(0, 40) || 'storm'
+}
