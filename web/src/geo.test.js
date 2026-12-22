@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -277,5 +277,26 @@ describe('stormCountiesCsv', () => {
     expect(stormFileSlug({ name: 'Hugo', year: 1989 })).toBe('hugo-1989')
     expect(stormFileSlug({ name: '../<x>', year: '' })).toBe('x')
     expect(stormFileSlug({})).toBe('storm')
+  })
+})
+
+describe('rankCounties', () => {
+  const feats = [
+    { properties: { fips: '1', name: 'Beta', risk_tier: 'High', risk_prob: 0.6, population: 10, dist_coast_km: 90 } },
+    { properties: { fips: '2', name: 'Alpha', risk_tier: 'High', risk_prob: 0.6, population: 30, dist_coast_km: 5 } },
+    { properties: { fips: '3', name: 'Gamma', risk_tier: 'Low', risk_prob: 0.1, population: null, dist_coast_km: 200 } },
+    { properties: null },
+  ]
+  const names = (o) => rankCounties(feats, o).map((r) => r.name)
+  it('sorts by risk by default and breaks ties by name', () => expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']))
+  it('puts the closest to the coast first and missing values last', () => {
+    expect(names({ sortBy: 'dist_coast_km' })).toEqual(['Alpha', 'Beta', 'Gamma'])
+    expect(names({ sortBy: 'population' })).toEqual(['Alpha', 'Beta', 'Gamma'])
+    expect(rankCounties(feats, { sortBy: 'population' })[2].value).toBeNull()
+  })
+  it('filters by tier and ignores unknown sort keys', () => {
+    expect(names({ tier: 'Low' })).toEqual(['Gamma'])
+    expect(names({ sortBy: 'constructor' })).toEqual(['Alpha', 'Beta', 'Gamma'])
+    expect(rankCounties(undefined)).toEqual([])
   })
 })

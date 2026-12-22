@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -167,7 +167,7 @@ export default function App() {
   const b = metrics?.cv?.baseline_distance_to_coast?.all_counties
 
   const loading = !counties || !metrics
-  const tabs = [['county', 'County'], ['shelters', 'Nearest shelter'], ['model', 'Model card']]
+  const tabs = [['county', 'County'], ['rank', 'Ranking'], ['shelters', 'Shelters'], ['model', 'Model']]
 
   return (
     <div className="kb kb-root sr" data-kb-project="stormready" data-print={printMode}>
@@ -353,6 +353,8 @@ export default function App() {
               </div>
             )}
 
+            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} />}
+
             {tab === 'shelters' && (
               <div className="kb-card kb-card--pad-sm kb-stack">
                 <label className="kb-field">Search radius <b className="sr-radius num">{radius} km</b>
@@ -412,6 +414,48 @@ export default function App() {
       {counties && metrics && <StatewideReport counties={counties} metrics={metrics} />}
       <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
         note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
+    </div>
+  )
+}
+
+function RankTable({ features, onPick }) {
+  const [sortBy, setSortBy] = useState('risk_prob')
+  const [tier, setTier] = useState('')
+  const rows = useMemo(() => rankCounties(features, { sortBy, tier }), [features, sortBy, tier])
+  const show = (v) => (v == null ? '—' : sortBy === 'risk_prob' ? pct(v) : sortBy === 'dist_coast_km' ? `${fmt(v)} km` : fmt(v))
+  return (
+    <div className="kb-card kb-card--pad-sm kb-stack">
+      <div className="sr-rank__controls">
+        <label className="kb-field">Rank by
+          <select className="kb-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            {Object.entries(RANK_SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+          </select>
+        </label>
+        <label className="kb-field">Risk tier
+          <select className="kb-select" value={tier} onChange={(e) => setTier(e.target.value)}>
+            <option value="">All tiers</option>
+            {Object.keys(TIER_COLORS).map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="sr-hint" role="status">{rows.length} {rows.length === 1 ? 'county' : 'counties'}. Choose one to open its details.</p>
+      {rows.length > 0 && (
+        <div className="kb-table-wrap sr-rank__wrap" tabIndex={0} role="region" aria-label="County ranking">
+          <table className="kb-table sr-table sr-rank">
+            <thead><tr><th scope="col">#</th><th scope="col">County</th><th scope="col">Tier</th><th scope="col" className="num">{RANK_SORTS[sortBy].label.replace(/ \(.*/, '')}</th></tr></thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.fips}>
+                  <td>{i + 1}</td>
+                  <td><button type="button" className="sr-rank__county" onClick={() => onPick(r.fips)}>{r.name}</button></td>
+                  <td><span className="sr-rank__tier"><i style={{ background: TIER_COLORS[r.tier] }} aria-hidden="true" />{r.tier}</span></td>
+                  <td className="num">{show(r.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

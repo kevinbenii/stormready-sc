@@ -321,3 +321,28 @@ export function stormFileSlug(info) {
   const slug = `${info?.name ?? ''}-${info?.year ?? ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   return slug.slice(0, 40) || 'storm'
 }
+
+/** Sort choices for the county ranking table. dir 1 = smallest first, -1 = largest first. */
+export const RANK_SORTS = {
+  risk_prob: { label: 'Risk probability', dir: -1 },
+  population: { label: 'Population', dir: -1 },
+  hu_storms_100km: { label: 'Hurricanes within 100 km', dir: -1 },
+  dist_coast_km: { label: 'Distance to coast (closest first)', dir: 1 },
+}
+
+/**
+ * County ranking rows: optional risk tier filter, sorted by one RANK_SORTS measure.
+ * Ties sort by name; missing values always go last. Unknown sort keys fall back to risk.
+ */
+export function rankCounties(features, { sortBy = 'risk_prob', tier = '' } = {}) {
+  const key = Object.hasOwn(RANK_SORTS, sortBy) ? sortBy : 'risk_prob'
+  const { dir } = RANK_SORTS[key]
+  return (Array.isArray(features) ? features : [])
+    .map((f) => f?.properties)
+    .filter((p) => p && (!tier || p.risk_tier === tier))
+    .map((p) => ({ fips: p.fips, name: p.name, tier: p.risk_tier, value: Number.isFinite(p[key]) ? p[key] : null }))
+    .sort((a, b) => {
+      if (a.value === null || b.value === null) return (a.value === null) - (b.value === null) || a.name.localeCompare(b.name)
+      return dir * (a.value - b.value) || a.name.localeCompare(b.name)
+    })
+}

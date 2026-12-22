@@ -132,3 +132,11 @@ body { background: var(--kb-bg); }
 .sr-storm__county:focus-visible { outline: 2px solid var(--kb-accent); outline-offset: 2px; }
 .sr-storm__county .num { color: var(--kb-muted); margin-left: 4px; }
 @media print { .sr-storm { display: none; } }
+
+/* County ranking tab */
+.sr-rank__controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--kb-s3); }
+.sr-rank__wrap { max-height: 420px; overflow: auto; }
+.sr-rank thead th { position: sticky; top: 0; background: var(--kb-surface); }
+.sr-rank__county { padding: 4px 0; border: 0; background: none; color: var(--kb-accent-strong); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sr-rank__tier { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sr-rank__tier i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
