@@ -140,3 +140,14 @@ body { background: var(--kb-bg); }
 .sr-rank__county { padding: 4px 0; border: 0; background: none; color: var(--kb-accent-strong); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .sr-rank__tier { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .sr-rank__tier i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+/* Storms by decade in the county card */
+.sr-decades { margin: 0; }
+.sr-decades ul { list-style: none; margin: var(--kb-s2) 0; padding: 0; display: grid; gap: 6px; }
+.sr-decades li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) 1.75rem; align-items: center; gap: var(--kb-s2); font-size: var(--kb-text-sm); }
+.sr-decades__track { display: flex; gap: 2px; height: 12px; }
+.sr-decades__bar { display: block; height: 100%; min-width: 3px; border-radius: 2px; background: var(--kb-line-strong); }
+.sr-decades .sr-decades__bar--hu { background: var(--kb-accent); }
+.sr-decades__value { text-align: right; }
+.sr-decades__key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: var(--kb-text-xs); color: var(--kb-muted); }
+.sr-decades__key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--kb-line-strong); }

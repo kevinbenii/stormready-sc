@@ -270,24 +270,55 @@ function pointToSegment(lat, lon, a, b) {
   return { km: Math.hypot(ax + t * dx, ay + t * dy), kt: a[2] + t * (b[2] - a[2]) }
 }
 
+const cleanTrack = (storm) => (Array.isArray(storm?.track) ? storm.track.filter((p) => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite)) : [])
+
+// Closest point of a cleaned track to a county center: distance (km) and wind there (kt).
+function closestApproach(track, c) {
+  let best = { km: Infinity, kt: 0 }
+  const segs = track.length === 1 ? [[track[0], track[0]]] : track.slice(1).map((p, i) => [track[i], p])
+  for (const [a, b] of segs) {
+    const d = pointToSegment(c.lat, c.lon, a, b)
+    if (d.km < best.km) best = d
+  }
+  return best
+}
+
+/**
+ * Storms whose track passed within `withinKm` of a county center, counted by decade.
+ * `hurricanes` had hurricane-force winds (64+ kt) at their closest point; `weaker` had less.
+ * Every decade from the first to the last storm year in the record is listed, including empty ones.
+ */
+export function stormsByDecade(county, storms, withinKm = 100) {
+  if (!Number.isFinite(county?.lat) || !Number.isFinite(county?.lon)) return null
+  const valid = (Array.isArray(storms) ? storms : []).filter((s) => Number.isInteger(s?.year) && cleanTrack(s).length)
+  if (!valid.length) return null
+  const years = valid.map((s) => s.year)
+  const firstYear = Math.min(...years), lastYear = Math.max(...years)
+  const decades = []
+  for (let d = Math.floor(firstYear / 10) * 10; d <= lastYear; d += 10) decades.push({ decade: d, hurricanes: 0, weaker: 0, total: 0 })
+  for (const s of valid) {
+    const best = closestApproach(cleanTrack(s), county)
+    if (best.km > withinKm) continue
+    const row = decades[(Math.floor(s.year / 10) * 10 - decades[0].decade) / 10]
+    row[best.kt >= 64 ? 'hurricanes' : 'weaker'] += 1
+    row.total += 1
+  }
+  return { decades, firstYear, lastYear, total: decades.reduce((n, r) => n + r.total, 0), max: Math.max(...decades.map((r) => r.total)) }
+}
+
 /**
  * Summary of one historical storm for the map panel: peak strength over its life,
  * strength near SC, and the SC counties whose center it passed within `withinKm`, closest first.
  */
 export function stormSummary(storm, features, withinKm = 100) {
-  const track = Array.isArray(storm?.track) ? storm.track.filter((p) => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite)) : []
+  const track = cleanTrack(storm)
   if (!track.length) return null
   const peakKt = Math.max(...track.map((p) => p[2]))
   const counties = []
   for (const f of features || []) {
     const c = f?.properties
     if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue
-    let best = { km: Infinity, kt: 0 }
-    const segs = track.length === 1 ? [[track[0], track[0]]] : track.slice(1).map((p, i) => [track[i], p])
-    for (const [a, b] of segs) {
-      const d = pointToSegment(c.lat, c.lon, a, b)
-      if (d.km < best.km) best = d
-    }
+    const best = closestApproach(track, c)
     if (best.km <= withinKm) counties.push({ fips: c.fips, name: c.name, km: Math.round(best.km), kt: Math.round(best.kt / 5) * 5 })
   }
   counties.sort((a, b) => a.km - b.km || a.name.localeCompare(b.name))

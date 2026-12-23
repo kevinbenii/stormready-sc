@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -298,5 +298,29 @@ describe('rankCounties', () => {
     expect(names({ tier: 'Low' })).toEqual(['Gamma'])
     expect(names({ sortBy: 'constructor' })).toEqual(['Alpha', 'Beta', 'Gamma'])
     expect(rankCounties(undefined)).toEqual([])
+  })
+})
+
+describe('stormsByDecade', () => {
+  const county = { lat: 33, lon: -80 }
+  const at = (year, kt, lon = -80) => ({ year, track: [[32, lon, kt], [34, lon, kt]] })
+  it('counts nearby storms per decade and splits them by strength at the closest point', () => {
+    const r = stormsByDecade(county, [at(1952, 100), at(1959, 40), at(1978, 64), at(1979, 90, -85)])
+    expect(r.decades).toEqual([
+      { decade: 1950, hurricanes: 1, weaker: 1, total: 2 },
+      { decade: 1960, hurricanes: 0, weaker: 0, total: 0 },
+      { decade: 1970, hurricanes: 1, weaker: 0, total: 1 },
+    ])
+    expect(r).toMatchObject({ firstYear: 1952, lastYear: 1979, total: 3, max: 2 })
+  })
+  it('agrees with the storm summary on which storms are near a county', () => {
+    const storm = { ...at(1989, 120, -80.5), name: 'X' }
+    const near = stormSummary(storm, [{ properties: { ...county, fips: '1', name: 'A' } }]).counties.length
+    expect(stormsByDecade(county, [storm]).total).toBe(near)
+  })
+  it('returns null for missing data and skips broken storms', () => {
+    expect(stormsByDecade(null, [at(1952, 100)])).toBeNull()
+    expect(stormsByDecade(county, undefined)).toBeNull()
+    expect(stormsByDecade(county, [null, { year: 1960 }, { year: 'x', track: [[33, -80, 50]] }])).toBeNull()
   })
 })
