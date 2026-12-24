@@ -53,7 +53,7 @@ FEMA declarations per county (label only) ────────────�
 ## Dashboard
 
 - Choropleth of SC counties by risk tier or expected FEMA declarations per decade
-- Any of 81 historical storms that passed within 150 km of SC, colored by wind speed (Hugo, Hazel, Gracie, Floyd, Matthew, Florence, Dorian, Ian, Idalia are listed first)
+- Any of 81 historical storms that passed within 150 km of SC, colored by wind speed (Hugo, Hazel, Gracie, Floyd, Matthew, Florence, Dorian, Ian, Idalia are listed first); with a county picked, the list can be cut to the storms that passed within 100 km of it
 - County panel: population, model probability, actual vs modeled declarations, strongest nearby hurricanes, and a storms-by-decade chart (tracks within 100 km, split by strength at the closest point)
 - **Nearest shelter finder:** click the map or tap "Use my location" (stays in the browser), set a search radius, see the closest shelters with distances
 - Model card with live metrics from `reports/metrics.json`

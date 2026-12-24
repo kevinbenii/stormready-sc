@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsNear } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -322,5 +322,22 @@ describe('stormsByDecade', () => {
     expect(stormsByDecade(null, [at(1952, 100)])).toBeNull()
     expect(stormsByDecade(county, undefined)).toBeNull()
     expect(stormsByDecade(county, [null, { year: 1960 }, { year: 'x', track: [[33, -80, 50]] }])).toBeNull()
+  })
+})
+
+describe('stormsNear', () => {
+  const county = { lat: 33, lon: -80 }
+  const at = (id, lon) => ({ id, year: 1960, track: [[32, lon, 70], [34, lon, 70]] })
+  it('keeps storms that passed within range, in the order given', () => {
+    const list = [at('b', -80.5), at('far', -85), at('a', -80)]
+    expect(stormsNear(county, list).map((s) => s.id)).toEqual(['b', 'a'])
+    expect(stormsNear(county, list, 1000)).toHaveLength(3)
+  })
+  it('agrees with the decade chart and skips broken storms', () => {
+    const list = [at('a', -80), at('far', -85)]
+    expect(stormsNear(county, list)).toHaveLength(stormsByDecade(county, list).total)
+    expect(stormsNear(county, [null, { id: 'x' }, { id: 'y', track: [] }])).toEqual([])
+    expect(stormsNear(county, undefined)).toEqual([])
+    expect(stormsNear(null, list)).toBeNull()
   })
 })

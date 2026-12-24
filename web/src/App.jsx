@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsNear } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -50,6 +50,7 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   const [stormId, setStormId] = useState(DEFAULT_STORM)
   const [showAll, setShowAll] = useState(false)
+  const [nearOnly, setNearOnly] = useState(false)
   const [pick, setPick] = useState(null)
   const [radius, setRadius] = useState(40)
   const [tab, setTab] = useState('county')
@@ -129,6 +130,11 @@ export default function App() {
     const rest = storms.filter((s) => !FEATURED.includes(s.id))
     return [...feat.sort((a, b) => b.year - a.year), ...rest]
   }, [storms])
+  // Storms that passed near the picked county. The chosen storm stays in the menu even when it is not one of them.
+  const nearStorms = useMemo(() => (selected ? stormsNear(selected, stormList) : null), [selected, stormList])
+  const stormOptions = nearOnly && nearStorms
+    ? stormList.filter((s) => s.id === stormId || nearStorms.includes(s))
+    : stormList
   const countyList = useMemo(() => countyOptions(counties?.features), [counties])
   const pickCounty = (fips) => {
     const f = counties?.features.find((x) => x.properties.fips === fips)
@@ -245,11 +251,16 @@ export default function App() {
             <label className="kb-field">Storm track
               <select className="kb-select" value={stormId} onChange={(e) => setStormId(e.target.value)}>
                 <option value="">None</option>
-                {stormList.map((s) => (
+                {stormOptions.map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({s.year}) · {s.peak_near_sc_kt} kt near SC</option>
                 ))}
               </select>
             </label>
+            {nearStorms && (
+              <label className="kb-check">
+                <input type="checkbox" checked={nearOnly} onChange={(e) => setNearOnly(e.target.checked)} /> List only the {nearStorms.length} storms within 100 km of {selected.name}
+              </label>
+            )}
             {stormInfo && <StormCard info={stormInfo} onPick={pickCounty} />}
             {stormInfo && (
               <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={() => copyLink('storm')}>

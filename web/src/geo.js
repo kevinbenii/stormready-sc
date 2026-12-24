@@ -306,6 +306,12 @@ export function stormsByDecade(county, storms, withinKm = 100) {
   return { decades, firstYear, lastYear, total: decades.reduce((n, r) => n + r.total, 0), max: Math.max(...decades.map((r) => r.total)) }
 }
 
+/** Storms whose track passed within `withinKm` of a county center, in the order given. Null when the county has no center. */
+export function stormsNear(county, storms, withinKm = 100) {
+  if (!Number.isFinite(county?.lat) || !Number.isFinite(county?.lon)) return null
+  return (Array.isArray(storms) ? storms : []).filter((s) => closestApproach(cleanTrack(s), county).km <= withinKm)
+}
+
 /**
  * Summary of one historical storm for the map panel: peak strength over its life,
  * strength near SC, and the SC counties whose center it passed within `withinKm`, closest first.
