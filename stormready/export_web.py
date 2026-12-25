@@ -35,7 +35,9 @@ def main() -> None:
     storms = []
     for sid in sids:
         g = tp[tp.storm_id == sid].sort_values("ts")
+        closest = g.loc[g.min_km.idxmin(), "ts"]  # best-track fix nearest to any SC county center
         storms.append({"id": sid, "name": g.name.iloc[0].title(), "year": int(g.year.iloc[0]),
+                       "near_sc_date": pd.Timestamp(closest).strftime("%Y-%m-%d"),
                        "peak_near_sc_kt": int(near[near.storm_id == sid].wind_kt.max()),
                        "track": [[round(a, 2), round(b, 2), None if pd.isna(w) else int(w)]
                                  for a, b, w in zip(g.lat, g.lon, g.wind_kt)]})

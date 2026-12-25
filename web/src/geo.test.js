@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsNear } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -322,6 +322,28 @@ describe('stormsByDecade', () => {
     expect(stormsByDecade(null, [at(1952, 100)])).toBeNull()
     expect(stormsByDecade(county, undefined)).toBeNull()
     expect(stormsByDecade(county, [null, { year: 1960 }, { year: 'x', track: [[33, -80, 50]] }])).toBeNull()
+  })
+})
+
+describe('stormsByMonth', () => {
+  const county = { lat: 33, lon: -80 }
+  const at = (near_sc_date, kt, lon = -80) => ({ near_sc_date, track: [[32, lon, kt], [34, lon, kt]] })
+  it('counts nearby storms per month, split by strength, over at least June to November', () => {
+    const r = stormsByMonth(county, [at('1989-09-22', 120), at('1999-09-16', 50), at('2016-10-08', 70), at('1950-08-01', 90, -85)])
+    expect(r.months.map((m) => m.name)).toEqual(['June', 'July', 'August', 'September', 'October', 'November'])
+    expect(r.months[3]).toEqual({ month: 9, name: 'September', hurricanes: 1, weaker: 1, total: 2 })
+    expect(r).toMatchObject({ total: 3, max: 2, peak: ['September'] })
+  })
+  it('widens for off-season storms and lists tied months', () => {
+    const r = stormsByMonth(county, [at('2015-05-10', 45), at('1900-12-02', 40)])
+    expect(r.months[0].name).toBe('May')
+    expect(r.months.at(-1).name).toBe('December')
+    expect(r.peak).toEqual(['May', 'December'])
+  })
+  it('skips storms without a valid date and returns null when none are left', () => {
+    expect(stormsByMonth(county, [at(undefined, 90), at('1989-13-01', 90), at('Sept', 90)])).toBeNull()
+    expect(stormsByMonth(null, [at('1989-09-22', 90)])).toBeNull()
+    expect(stormsByMonth(county, [at('1989-13-01', 90), at('1989-09-22', 90)]).total).toBe(1)
   })
 })
 

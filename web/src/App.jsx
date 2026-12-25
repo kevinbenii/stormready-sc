@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsNear } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -325,6 +325,7 @@ export default function App() {
                   ))}
                 </ul>
                 <DecadeChart county={selected} storms={storms} />
+                <MonthChart county={selected} storms={storms} />
                 <h4 className="kb-section-title sr-subhead">Compare with another county</h4>
                 <label className="kb-field sr-compare-pick"><span className="sr-sr-only">Compare {selected.name} with</span>
                   <select className="kb-select" value={other ? compareFips : ''} onChange={(e) => setCompareFips(e.target.value)}>
@@ -472,6 +473,41 @@ function RankTable({ features, onPick }) {
   )
 }
 
+// Horizontal bars of storm counts, split by strength at the closest point. Shared by the decade and month charts.
+function StormBars({ rows, max }) {
+  return (
+    <>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.label}>
+            <span className="num">{r.label}</span>
+            <span className="sr-decades__track" aria-hidden="true">
+              {r.hurricanes > 0 && <span className="sr-decades__bar sr-decades__bar--hu" style={{ width: `${(r.hurricanes / max) * 100}%` }} />}
+              {r.weaker > 0 && <span className="sr-decades__bar" style={{ width: `${(r.weaker / max) * 100}%` }} />}
+            </span>
+            <span className="num sr-decades__value">{r.total}<span className="sr-sr-only"> storms, {r.hurricanes} at hurricane strength</span></span>
+          </li>
+        ))}
+      </ul>
+      <p className="sr-decades__key"><span><i className="sr-decades__bar--hu" aria-hidden="true" />Hurricane strength at closest point</span><span><i aria-hidden="true" />Weaker</span></p>
+    </>
+  )
+}
+
+function MonthChart({ county, storms }) {
+  const d = useMemo(() => stormsByMonth(county, storms), [county, storms])
+  if (!d) return null
+  return (
+    <figure className="sr-decades">
+      <figcaption>
+        <h4 className="kb-section-title sr-subhead">Storms by month</h4>
+        <p className="sr-hint">When to be ready: {d.peak.length === 1 ? `${d.peak[0]} is the busiest month` : `${d.peak.join(' and ')} are the busiest months`}, with {d.max} of {d.total} storms{d.peak.length > 1 ? ' each' : ''}.</p>
+      </figcaption>
+      <StormBars rows={d.months.map((r) => ({ ...r, label: r.name.slice(0, 3) }))} max={d.max} />
+    </figure>
+  )
+}
+
 function DecadeChart({ county, storms }) {
   const d = useMemo(() => stormsByDecade(county, storms), [county, storms])
   if (!d || d.total === 0) return null
@@ -481,19 +517,7 @@ function DecadeChart({ county, storms }) {
         <h4 className="kb-section-title sr-subhead">Storms by decade</h4>
         <p className="sr-hint">{d.total} storm tracks passed within 100 km of the county center, {d.firstYear}–{d.lastYear}.</p>
       </figcaption>
-      <ul>
-        {d.decades.map((r) => (
-          <li key={r.decade}>
-            <span className="num">{r.decade}s</span>
-            <span className="sr-decades__track" aria-hidden="true">
-              {r.hurricanes > 0 && <span className="sr-decades__bar sr-decades__bar--hu" style={{ width: `${(r.hurricanes / d.max) * 100}%` }} />}
-              {r.weaker > 0 && <span className="sr-decades__bar" style={{ width: `${(r.weaker / d.max) * 100}%` }} />}
-            </span>
-            <span className="num sr-decades__value">{r.total}<span className="sr-sr-only"> storms, {r.hurricanes} at hurricane strength</span></span>
-          </li>
-        ))}
-      </ul>
-      <p className="sr-decades__key"><span><i className="sr-decades__bar--hu" aria-hidden="true" />Hurricane strength at closest point</span><span><i aria-hidden="true" />Weaker</span></p>
+      <StormBars rows={d.decades.map((r) => ({ ...r, label: `${r.decade}s` }))} max={d.max} />
       <p className="sr-hint">Includes tropical depressions, so totals can differ from the counts above. The first and last decades are partial.</p>
     </figure>
   )

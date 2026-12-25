@@ -306,6 +306,33 @@ export function stormsByDecade(county, storms, withinKm = 100) {
   return { decades, firstYear, lastYear, total: decades.reduce((n, r) => n + r.total, 0), max: Math.max(...decades.map((r) => r.total)) }
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/**
+ * Storms whose track passed within `withinKm` of a county center, counted by calendar month
+ * (month of the storm's closest fix to SC, from `near_sc_date`). Months run from the first to the
+ * last with a storm, never narrower than hurricane season (June to November).
+ * `peak` lists the busiest month, or months when tied. Storms without a valid date are skipped.
+ */
+export function stormsByMonth(county, storms, withinKm = 100) {
+  const near = stormsNear(county, storms, withinKm)
+  if (!near) return null
+  const all = MONTHS.map((name, i) => ({ month: i + 1, name, hurricanes: 0, weaker: 0, total: 0 }))
+  for (const s of near) {
+    const month = Number(/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.exec(s.near_sc_date ?? '')?.[1])
+    if (!month) continue
+    const row = all[month - 1]
+    row[closestApproach(cleanTrack(s), county).kt >= 64 ? 'hurricanes' : 'weaker'] += 1
+    row.total += 1
+  }
+  const total = all.reduce((n, r) => n + r.total, 0)
+  if (!total) return null
+  const max = Math.max(...all.map((r) => r.total))
+  const used = all.filter((r) => r.total).map((r) => r.month)
+  const from = Math.min(6, ...used), to = Math.max(11, ...used)
+  return { months: all.slice(from - 1, to), total, max, peak: all.filter((r) => r.total === max).map((r) => r.name) }
+}
+
 /** Storms whose track passed within `withinKm` of a county center, in the order given. Null when the county has no center. */
 export function stormsNear(county, storms, withinKm = 100) {
   if (!Number.isFinite(county?.lat) || !Number.isFinite(county?.lon)) return null
