@@ -333,6 +333,32 @@ export function stormsByMonth(county, storms, withinKm = 100) {
   return { months: all.slice(from - 1, to), total, max, peak: all.filter((r) => r.total === max).map((r) => r.name) }
 }
 
+/**
+ * How often storms come near a county: years with at least one track within `withinKm` of its center,
+ * out of every year from the first to the last storm in the record, the longest run of years without
+ * one, and the latest storm and latest hurricane-strength pass (64+ kt at the closest point).
+ * Counts of the past, not a forecast. Null when the county has no center or no storm came near.
+ */
+export function stormFrequency(county, storms, withinKm = 100) {
+  const all = (Array.isArray(storms) ? storms : []).filter((s) => Number.isInteger(s?.year) && cleanTrack(s).length)
+  const near = stormsNear(county, all, withinKm)
+  if (!near?.length) return null
+  const allYears = all.map((s) => s.year)
+  const firstYear = Math.min(...allYears), lastYear = Math.max(...allYears)
+  const hit = new Set(near.map((s) => s.year))
+  let quiet = { years: 0, from: null, to: null }
+  for (let y = firstYear, run = 0; y <= lastYear; y += 1) {
+    run = hit.has(y) ? 0 : run + 1
+    if (run > quiet.years) quiet = { years: run, from: y - run + 1, to: y }
+  }
+  // Newest first; storms in the same year are ordered by the date they were closest to SC.
+  const newest = [...near].sort((a, b) => b.year - a.year || String(b.near_sc_date ?? '').localeCompare(String(a.near_sc_date ?? '')))
+  const strong = newest.filter((s) => closestApproach(cleanTrack(s), county).kt >= 64)
+  const label = (s) => (s ? { name: String(s.name ?? ''), year: s.year } : null)
+  const years = lastYear - firstYear + 1
+  return { firstYear, lastYear, years, stormYears: hit.size, share: hit.size / years, quiet, last: label(newest[0]), hurricanes: strong.length, lastHurricane: label(strong[0]) }
+}
+
 /** Storms whose track passed within `withinKm` of a county center, in the order given. Null when the county has no center. */
 export function stormsNear(county, storms, withinKm = 100) {
   if (!Number.isFinite(county?.lat) || !Number.isFinite(county?.lon)) return null

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -361,5 +361,23 @@ describe('stormsNear', () => {
     expect(stormsNear(county, [null, { id: 'x' }, { id: 'y', track: [] }])).toEqual([])
     expect(stormsNear(county, undefined)).toEqual([])
     expect(stormsNear(null, list)).toBeNull()
+  })
+})
+
+describe('stormFrequency', () => {
+  const county = { lat: 33, lon: -80 }
+  const at = (name, year, kt, lon = -80, near_sc_date) => ({ name, year, near_sc_date, track: [[32, lon, kt], [34, lon, kt]] })
+  it('counts years with a storm, the longest quiet run and the latest storms', () => {
+    const r = stormFrequency(county, [at('Far', 1950, 50, -85), at('Ann', 1953, 90), at('Bob', 1953, 40), at('Cal', 1956, 45), at('Late', 1959, 100, -85)])
+    expect(r).toEqual({ firstYear: 1950, lastYear: 1959, years: 10, stormYears: 2, share: 0.2, quiet: { years: 3, from: 1950, to: 1952 }, last: { name: 'Cal', year: 1956 }, hurricanes: 1, lastHurricane: { name: 'Ann', year: 1953 } })
+  })
+  it('orders storms from the same year by date and handles no hurricanes', () => {
+    const r = stormFrequency(county, [at('Early', 1999, 40, -80, '1999-08-01'), at('Later', 1999, 40, -80, '1999-10-01')])
+    expect(r).toMatchObject({ years: 1, stormYears: 1, quiet: { years: 0 }, last: { name: 'Later' }, hurricanes: 0, lastHurricane: null })
+  })
+  it('agrees with stormsNear and returns null when nothing came near', () => {
+    expect(stormFrequency(county, [at('Far', 1950, 50, -85)])).toBeNull()
+    expect(stormFrequency(null, [at('Ann', 1953, 90)])).toBeNull()
+    expect(stormFrequency(county, undefined)).toBeNull()
   })
 })

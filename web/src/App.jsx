@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear, stormFrequency } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -324,6 +324,7 @@ export default function App() {
                     <li key={s.name + s.year}><span><b>{s.name}</b> {s.year}</span><span className="kb-pill kb-pill--neutral num">{s.wind_kt} kt · {s.km} km</span></li>
                   ))}
                 </ul>
+                <StormFrequency county={selected} storms={storms} />
                 <DecadeChart county={selected} storms={storms} />
                 <MonthChart county={selected} storms={storms} />
                 <h4 className="kb-section-title sr-subhead">Compare with another county</h4>
@@ -491,6 +492,23 @@ function StormBars({ rows, max }) {
       </ul>
       <p className="sr-decades__key"><span><i className="sr-decades__bar--hu" aria-hidden="true" />Hurricane strength at closest point</span><span><i aria-hidden="true" />Weaker</span></p>
     </>
+  )
+}
+
+function StormFrequency({ county, storms }) {
+  const d = useMemo(() => stormFrequency(county, storms), [county, storms])
+  if (!d) return null
+  const named = (s) => `${s.name} (${s.year})`
+  return (
+    <section className="sr-freq" aria-labelledby="freq-title">
+      <h4 id="freq-title" className="kb-section-title sr-subhead">How often storms come close</h4>
+      <p className="sr-hint">A storm track passed within 100 km in <b>{d.stormYears} of {d.years} years</b> ({pct(d.share)}), {d.firstYear}–{d.lastYear}. This counts the past; it is not a forecast.</p>
+      <dl>
+        <div><dt>Most recent storm</dt><dd>{named(d.last)}</dd></div>
+        <div><dt>Most recent at hurricane strength</dt><dd>{d.lastHurricane ? named(d.lastHurricane) : 'None in this record'}</dd></div>
+        <div><dt>Longest quiet stretch</dt><dd>{d.quiet.years === 0 ? 'None' : d.quiet.years === 1 ? `1 year (${d.quiet.from})` : `${d.quiet.years} years (${d.quiet.from}–${d.quiet.to})`}</dd></div>
+      </dl>
+    </section>
   )
 }
 

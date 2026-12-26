@@ -142,6 +142,10 @@ body { background: var(--kb-bg); }
 .sr-rank__tier i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 
 /* Storms by decade in the county card */
+.sr-freq dl { margin: var(--kb-s2) 0 0; display: grid; gap: 4px; font-size: var(--kb-text-sm); }
+.sr-freq dl div { display: flex; justify-content: space-between; gap: var(--kb-s3); }
+.sr-freq dt { color: var(--kb-muted); }
+.sr-freq dd { margin: 0; text-align: right; font-weight: 600; }
 .sr-decades { margin: 0; }
 .sr-decades ul { list-style: none; margin: var(--kb-s2) 0; padding: 0; display: grid; gap: 6px; }
 .sr-decades li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) 1.75rem; align-items: center; gap: var(--kb-s2); font-size: var(--kb-text-sm); }
