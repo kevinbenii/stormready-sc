@@ -406,6 +406,25 @@ export function stormCountiesCsv(info, features) {
   return [STORM_CSV_COLUMNS.map(csvCell).join(','), ...rows, note].join('\r\n') + '\r\n'
 }
 
+export const COUNTY_STORM_COLUMNS = [
+  'Storm', 'Year', 'Date closest to South Carolina', 'Closest approach to county center (km)', 'Estimated wind there (kt)', 'Strength there',
+]
+
+/** Every storm that passed within `withinKm` of a county center as CSV text, newest first. Null when there are none. */
+export function countyStormsCsv(county, storms, withinKm = 100) {
+  const near = stormsNear(county, storms, withinKm)
+  if (!near?.length) return null
+  const rows = [...near]
+    .sort((a, b) => b.year - a.year || String(b.near_sc_date ?? '').localeCompare(String(a.near_sc_date ?? '')))
+    .map((s) => {
+      const best = closestApproach(cleanTrack(s), county)
+      const kt = Math.round(best.kt / 5) * 5
+      return [s.name, s.year, s.near_sc_date, Math.round(best.km), kt, stormCategory(kt)].map(csvCell).join(',')
+    })
+  const note = csvCell(`${county.name ?? ''} County: storm tracks that passed within ${withinKm} km of the county center. Wind is interpolated along the track (NOAA HURDAT2), rounded to 5 kt. A record of the past, not a forecast.`)
+  return [COUNTY_STORM_COLUMNS.map(csvCell).join(','), ...rows, note].join('\r\n') + '\r\n'
+}
+
 /** Safe file name part for a storm CSV, e.g. "hugo-1989". */
 export function stormFileSlug(info) {
   const slug = `${info?.name ?? ''}-${info?.year ?? ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')

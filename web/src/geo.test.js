@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -379,5 +379,23 @@ describe('stormFrequency', () => {
     expect(stormFrequency(county, [at('Far', 1950, 50, -85)])).toBeNull()
     expect(stormFrequency(null, [at('Ann', 1953, 90)])).toBeNull()
     expect(stormFrequency(county, undefined)).toBeNull()
+  })
+})
+
+describe('countyStormsCsv', () => {
+  const county = { name: 'Test', lat: 33, lon: -80 }
+  const at = (name, year, kt, lon = -80, near_sc_date) => ({ name, year, near_sc_date, track: [[32, lon, kt], [34, lon, kt]] })
+  it('lists only nearby storms, newest first, with distance, wind and a source note', () => {
+    const lines = countyStormsCsv(county, [at('Old', 1959, 90, -80, '1959-09-29'), at('Far', 1990, 100, -85), at('Early', 1999, 40, -80, '1999-08-01'), at('Late', 1999, 52, -80, '1999-10-01')]).trim().split('\r\n')
+    expect(lines).toHaveLength(5)
+    expect(lines[1]).toMatch(/^"Late",1999,"1999-10-01",0,50,/)
+    expect(lines[2]).toMatch(/^"Early",1999/)
+    expect(lines[3]).toBe('"Old",1959,"1959-09-29",0,90,"Category 2"')
+    expect(lines[4]).toContain('not a forecast')
+  })
+  it('neutralises formula-like names and returns null when nothing came near', () => {
+    expect(countyStormsCsv(county, [at('=cmd()', 1999, 40)])).toContain(`"'=cmd()"`)
+    expect(countyStormsCsv(county, [at('Far', 1990, 100, -85)])).toBeNull()
+    expect(countyStormsCsv(null, [])).toBeNull()
   })
 })

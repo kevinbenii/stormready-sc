@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear, stormFrequency } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -359,6 +359,11 @@ export default function App() {
                   <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm sr-print-btn" onClick={() => printReport('county')}>
                     Print or save county report (PDF)
                   </button>
+                  {nearStorms?.length > 0 && (
+                    <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={() => downloadText(countyStormsCsv(selected, storms), `stormready-sc-${stormFileSlug({ name: selected.name })}-storms.csv`)}>
+                      Download {nearStorms.length} storms near {selected.name} (CSV)
+                    </button>
+                  )}
                   <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={() => copyLink('county')}>
                     {copied ? 'Link copied' : 'Copy link to this county'}
                   </button>
