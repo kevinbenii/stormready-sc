@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -261,7 +261,7 @@ export default function App() {
                 <input type="checkbox" checked={nearOnly} onChange={(e) => setNearOnly(e.target.checked)} /> List only the {nearStorms.length} storms within 100 km of {selected.name}
               </label>
             )}
-            {stormInfo && <StormCard info={stormInfo} onPick={pickCounty} />}
+            {stormInfo && <StormCard info={stormInfo} residents={stormResidents(stormInfo, counties.features)} onPick={pickCounty} />}
             {stormInfo && (
               <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={() => copyLink('storm')}>
                 {copiedFor === 'storm' ? 'Link copied' : `Copy link to ${stormInfo.name} ${stormInfo.year}`}
@@ -566,7 +566,7 @@ function DriverChart({ coefs }) {
   )
 }
 
-function StormCard({ info, onPick }) {
+function StormCard({ info, residents, onPick }) {
   const shown = info.counties.slice(0, 6)
   const more = info.counties.length - shown.length
   return (
@@ -590,6 +590,15 @@ function StormCard({ info, onPick }) {
             ))}
             {more > 0 && <li className="sr-hint">+{more} more</li>}
           </ul>
+          {residents && (
+            <p className="sr-hint sr-storm__people">
+              About <b>{fmt(residents.residents)}</b> people live in {info.counties.length === 1 ? 'that county' : 'those counties'} ({(residents.share * 100).toFixed(0)}% of the state).{' '}
+              {residents.hurricaneCounties > 0
+                ? <>{residents.hurricaneCounties === info.counties.length ? 'All of them live' : <><b>{fmt(residents.hurricaneResidents)}</b> live</>} where the storm still had hurricane-strength winds at its closest point.</>
+                : 'The storm was below hurricane strength by the time it was closest to them.'}
+              {' '}Uses population from about 2016, so it shows who a repeat of this track would pass near, not who was there in {info.year}.
+            </p>
+          )}
         </>
       )}
     </div>

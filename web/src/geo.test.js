@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -252,6 +252,20 @@ describe('stormSummary', () => {
     expect(stormSummary(null, features)).toBeNull()
     expect(stormSummary({ track: [['a', 1, 2]] }, features)).toBeNull()
     expect(stormSummary({ name: 'One', track: [[32.8, -79.95, 70], [1, 2]] }, features).counties[0].name).toBe('Charleston')
+  })
+})
+
+describe('stormResidents', () => {
+  const f = (fips, population) => ({ properties: { fips, population } })
+  const features = [f('1', 100), f('2', 300), f('3', 600), f('4', null)]
+  it('adds up residents near the track and where it was still a hurricane', () => {
+    const info = { counties: [{ fips: '1', kt: 65 }, { fips: '2', kt: 60 }, { fips: '4', kt: 90 }] }
+    expect(stormResidents(info, features)).toEqual({ residents: 400, share: 0.4, hurricaneCounties: 2, hurricaneResidents: 100 })
+  })
+  it('returns null when no county is in range or there is no data', () => {
+    expect(stormResidents({ counties: [] }, features)).toBeNull()
+    expect(stormResidents({ counties: [{ fips: '4', kt: 90 }] }, features)).toBeNull()
+    expect(stormResidents(null, null)).toBeNull()
   })
 })
 

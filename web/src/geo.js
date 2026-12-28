@@ -390,6 +390,22 @@ export function stormSummary(storm, features, withinKm = 100) {
   }
 }
 
+/**
+ * Residents of the counties a storm's track passed near (from stormSummary output): how many, their share of
+ * the state, and how many live where the storm still had hurricane-strength winds (64+ kt) at its closest point.
+ * Null when no county is in range or no population is known.
+ */
+export function stormResidents(info, features) {
+  const pop = new Map((features || []).map((f) => [f?.properties?.fips, f?.properties?.population]))
+  const sum = (fipsList) => fipsList.reduce((t, id) => t + (Number.isFinite(pop.get(id)) ? pop.get(id) : 0), 0)
+  const near = info?.counties || []
+  const total = sum([...pop.keys()])
+  const residents = sum(near.map((c) => c.fips))
+  if (!residents) return null
+  const strong = near.filter((c) => c.kt >= 64)
+  return { residents, share: residents / total, hurricaneCounties: strong.length, hurricaneResidents: sum(strong.map((c) => c.fips)) }
+}
+
 export const STORM_CSV_COLUMNS = [
   'County', 'FIPS', 'Closest approach to county center (km)', 'Estimated wind there (kt)', 'Strength there',
   'Risk tier', 'Model probability', 'Population',
