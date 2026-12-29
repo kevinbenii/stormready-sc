@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -411,5 +411,33 @@ describe('countyStormsCsv', () => {
     expect(countyStormsCsv(county, [at('=cmd()', 1999, 40)])).toContain(`"'=cmd()"`)
     expect(countyStormsCsv(county, [at('Far', 1990, 100, -85)])).toBeNull()
     expect(countyStormsCsv(null, [])).toBeNull()
+  })
+})
+
+describe('county group', () => {
+  const feats = [
+    { properties: { fips: '1', name: 'Beta', risk_tier: 'High', risk_prob: 0.6, population: 100 } },
+    { properties: { fips: '2', name: 'Alpha', risk_tier: 'Very high', risk_prob: 0.9, population: 300 } },
+    { properties: { fips: '3', name: 'Gamma', risk_tier: 'High', risk_prob: 0.5, population: null } },
+    { properties: { fips: '4', name: 'Delta', risk_tier: 'Low', risk_prob: 0.1, population: 400 } },
+    { properties: null },
+  ]
+  it('adds up residents and tiers, counting each county once', () => {
+    expect(groupStats(feats, ['1', '2', '3', '2', 'nope'])).toEqual({
+      counties: 3, population: 400, stateShare: 0.5,
+      tiers: [{ tier: 'Very high', counties: 1, population: 300, share: 0.75 }, { tier: 'High', counties: 2, population: 100, share: 0.25 }],
+      highest: { fips: '2', name: 'Alpha', prob: 0.9 },
+    })
+  })
+  it('exports only the picked counties, highest risk first', () => {
+    const lines = groupCsv(feats, ['1', '2']).trim().split('\r\n')
+    expect(lines).toHaveLength(3)
+    expect(lines[1]).toMatch(/^"2","Alpha"/)
+  })
+  it('returns null when nothing valid is picked', () => {
+    expect(groupStats(feats, [])).toBeNull()
+    expect(groupStats(undefined, ['1'])).toBeNull()
+    expect(groupStats(feats, null)).toBeNull()
+    expect(groupCsv(feats, ['nope'])).toBeNull()
   })
 })

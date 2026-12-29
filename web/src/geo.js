@@ -471,3 +471,36 @@ export function rankCounties(features, { sortBy = 'risk_prob', tier = '' } = {})
       return dir * (a.value - b.value) || a.name.localeCompare(b.name)
     })
 }
+
+/**
+ * Totals for a group of counties the visitor picked (a service area, or places they own property).
+ * Every county counts once; unknown FIPS codes are ignored. Null when nothing valid is picked.
+ */
+export function groupStats(features, fipsList) {
+  const all = (Array.isArray(features) ? features : []).map((f) => f?.properties).filter(Boolean)
+  const wanted = new Set(Array.isArray(fipsList) ? fipsList : [])
+  const picked = all.filter((p) => wanted.has(p.fips))
+  if (!picked.length) return null
+  const people = (ps) => ps.reduce((s, p) => s + (p.population || 0), 0)
+  const population = people(picked)
+  const statePop = people(all)
+  const highest = [...picked].sort((a, b) => (b.risk_prob ?? 0) - (a.risk_prob ?? 0) || a.name.localeCompare(b.name))[0]
+  const tiers = Object.keys(TIER_COLORS)
+    .map((tier) => picked.filter((p) => p.risk_tier === tier))
+    .filter((ps) => ps.length)
+    .map((ps) => ({ tier: ps[0].risk_tier, counties: ps.length, population: people(ps), share: population > 0 ? people(ps) / population : 0 }))
+  return {
+    counties: picked.length,
+    population,
+    stateShare: statePop > 0 ? population / statePop : 0,
+    tiers,
+    highest: { fips: highest.fips, name: highest.name, prob: highest.risk_prob ?? null },
+  }
+}
+
+/** CSV of the picked counties only, same columns and order as the full table. Null when none match. */
+export function groupCsv(features, fipsList) {
+  const wanted = new Set(Array.isArray(fipsList) ? fipsList : [])
+  const picked = (Array.isArray(features) ? features : []).filter((f) => f?.properties && wanted.has(f.properties.fips))
+  return picked.length ? countiesToCsv(picked) : null
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -54,6 +54,7 @@ export default function App() {
   const [pick, setPick] = useState(null)
   const [radius, setRadius] = useState(40)
   const [tab, setTab] = useState('county')
+  const [group, setGroup] = useState([]) // counties ticked in the Ranking tab; kept here so opening a county does not clear them
   const [copied, setCopied] = useState(false)
   const [compareFips, setCompareFips] = useState('')
   const [locStatus, setLocStatus] = useState('')
@@ -372,7 +373,7 @@ export default function App() {
               </div>
             )}
 
-            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} />}
+            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} group={group} setGroup={setGroup} />}
 
             {tab === 'shelters' && (
               <div className="kb-card kb-card--pad-sm kb-stack">
@@ -437,10 +438,12 @@ export default function App() {
   )
 }
 
-function RankTable({ features, onPick }) {
+function RankTable({ features, onPick, group, setGroup }) {
   const [sortBy, setSortBy] = useState('risk_prob')
   const [tier, setTier] = useState('')
   const rows = useMemo(() => rankCounties(features, { sortBy, tier }), [features, sortBy, tier])
+  const picked = useMemo(() => groupStats(features, group), [features, group])
+  const toggle = (fips) => setGroup((g) => (g.includes(fips) ? g.filter((x) => x !== fips) : [...g, fips]))
   const show = (v) => (v == null ? '—' : sortBy === 'risk_prob' ? pct(v) : sortBy === 'dist_coast_km' ? `${fmt(v)} km` : fmt(v))
   return (
     <div className="kb-card kb-card--pad-sm kb-stack">
@@ -457,14 +460,15 @@ function RankTable({ features, onPick }) {
           </select>
         </label>
       </div>
-      <p className="sr-hint" role="status">{rows.length} {rows.length === 1 ? 'county' : 'counties'}. Choose one to open its details.</p>
+      <p className="sr-hint" role="status">{rows.length} {rows.length === 1 ? 'county' : 'counties'}. Choose one to open its details, or tick several to add them up as a group.</p>
       {rows.length > 0 && (
         <div className="kb-table-wrap sr-rank__wrap" tabIndex={0} role="region" aria-label="County ranking">
           <table className="kb-table sr-table sr-rank">
-            <thead><tr><th scope="col">#</th><th scope="col">County</th><th scope="col">Tier</th><th scope="col" className="num">{RANK_SORTS[sortBy].label.replace(/ \(.*/, '')}</th></tr></thead>
+            <thead><tr><th scope="col"><span className="sr-sr-only">In group</span></th><th scope="col">#</th><th scope="col">County</th><th scope="col">Tier</th><th scope="col" className="num">{RANK_SORTS[sortBy].label.replace(/ \(.*/, '')}</th></tr></thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.fips}>
+                  <td><input type="checkbox" className="sr-rank__tick" checked={group.includes(r.fips)} onChange={() => toggle(r.fips)} aria-label={`Add ${r.name} to my group`} /></td>
                   <td>{i + 1}</td>
                   <td><button type="button" className="sr-rank__county" onClick={() => onPick(r.fips)}>{r.name}</button></td>
                   <td><span className="sr-rank__tier"><i style={{ background: TIER_COLORS[r.tier] }} aria-hidden="true" />{r.tier}</span></td>
@@ -475,7 +479,36 @@ function RankTable({ features, onPick }) {
           </table>
         </div>
       )}
+      <GroupSummary picked={picked} onClear={() => setGroup([])} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} />
     </div>
+  )
+}
+
+function GroupSummary({ picked, onClear, onDownload }) {
+  return (
+    <section className="sr-group" aria-labelledby="sr-group-title">
+      <h3 id="sr-group-title">Your county group</h3>
+      <div role="status">
+        {!picked && <p className="sr-hint">No counties ticked yet. Tick a service area, or the places where you own property, to see their combined exposure.</p>}
+        {picked && (
+          <>
+            <p><b>{picked.counties} {picked.counties === 1 ? 'county' : 'counties'}</b>, {fmt(picked.population)} residents ({pct(picked.stateShare)} of the state).</p>
+            <ul>
+              {picked.tiers.map((t) => (
+                <li key={t.tier}><span className="sr-rank__tier"><i style={{ background: TIER_COLORS[t.tier] }} aria-hidden="true" />{t.tier}:</span> {t.counties} {t.counties === 1 ? 'county' : 'counties'}, {pct(t.share)} of the group's residents</li>
+              ))}
+            </ul>
+            <p className="sr-hint">Highest risk in the group: {picked.highest.name}{picked.highest.prob == null ? '' : ` (${pct(picked.highest.prob)})`}. Each county keeps its own score; this is not a combined probability.</p>
+          </>
+        )}
+      </div>
+      {picked && (
+        <div className="sr-group__actions">
+          <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={onDownload}>Download this group (CSV)</button>
+          <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={onClear}>Clear group</button>
+        </div>
+      )}
+    </section>
   )
 }
 

@@ -140,6 +140,12 @@ body { background: var(--kb-bg); }
 .sr-rank__county { padding: 4px 0; border: 0; background: none; color: var(--kb-accent-strong); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .sr-rank__tier { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .sr-rank__tier i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.sr-rank__tick { width: 18px; height: 18px; margin: 0; accent-color: var(--kb-accent); cursor: pointer; }
+.sr-group { padding-top: var(--kb-s3); border-top: 1px solid var(--kb-line); font-size: var(--kb-text-sm); }
+.sr-group h3 { margin: 0 0 4px; font-size: 1rem; }
+.sr-group p { margin: 0 0 6px; }
+.sr-group ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.sr-group__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* Storms by decade in the county card */
 .sr-freq dl { margin: var(--kb-s2) 0 0; display: grid; gap: 4px; font-size: var(--kb-text-sm); }
