@@ -156,6 +156,25 @@ export function shareHash(fips, stormId, defaultStorm) {
   return parts.length ? `#${parts.join('&')}` : ''
 }
 
+/** Hash for a county group share link, like "#group=45013.45019". Empty when no valid county is in it. */
+export function groupHash(fipsList) {
+  const ok = [...new Set(Array.isArray(fipsList) ? fipsList : [])].filter((f) => /^\d{5}$/.test(String(f)))
+  return ok.length ? `#group=${ok.join('.')}` : ''
+}
+
+/**
+ * County FIPS codes from a group link. Only counties in the data are kept, each once, in link order.
+ * Null when the hash has no group or none of its counties exist.
+ */
+export function groupFromHash(hash, features) {
+  if (!Array.isArray(features)) return null
+  const part = String(hash ?? '').slice(0, 600).replace(/^#/, '').split('&').find((p) => p.startsWith('group='))
+  if (!part) return null
+  const known = new Set(features.map((f) => f?.properties?.fips).filter(Boolean))
+  const list = [...new Set(part.slice(6).split('.'))].filter((f) => /^\d{5}$/.test(f) && known.has(f))
+  return list.length ? list : null
+}
+
 const TIER_ORDER = ['Very high', 'High', 'Moderate', 'Low']
 
 /**

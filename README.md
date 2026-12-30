@@ -63,7 +63,7 @@ FEMA declarations per county (label only) ────────────�
 - **Download a county's storm history as CSV** (every storm within 100 km since 1950: date, closest approach, estimated wind and strength there) from the county panel
 - **Print or save a one-page county risk report (PDF)**: tier, probability, statewide rank, storm exposure, strongest nearby hurricanes, model notes
 - **Print or save a statewide summary (PDF)**: counties and share of residents in each risk tier, plus all 46 counties ranked by model probability
-- **Build a county group** in the Ranking tab: tick a service area or property locations to see combined residents, the split by risk tier and the highest-risk county, then download just those counties as a CSV
+- **Build a county group** in the Ranking tab: tick a service area or property locations to see combined residents, the split by risk tier and the highest-risk county, then download just those counties as a CSV or copy a link that opens the same group (`#group=45013.45019`)
 - **Rank all 46 counties** by risk, population, hurricanes nearby or distance to the coast, filter by risk tier, and open any county from the list (a keyboard and screen-reader friendly route to the map's data)
 - **Share a county or storm**: links like `#county=45019&storm=AL092022` open straight to that county and hurricane track (Copy link buttons in the county card and under the storm summary)
 

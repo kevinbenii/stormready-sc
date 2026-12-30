@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -439,5 +439,25 @@ describe('county group', () => {
     expect(groupStats(undefined, ['1'])).toBeNull()
     expect(groupStats(feats, null)).toBeNull()
     expect(groupCsv(feats, ['nope'])).toBeNull()
+  })
+})
+
+describe('county group links', () => {
+  const feats = ['45013', '45019', '45045'].map((fips) => ({ properties: { fips } }))
+  it('survives a round trip, keeping order and dropping repeats', () => {
+    expect(groupHash(['45019', '45013', '45019'])).toBe('#group=45019.45013')
+    expect(groupFromHash(groupHash(['45019', '45013']), feats)).toEqual(['45019', '45013'])
+  })
+  it('fits every South Carolina county', () => {
+    const all = Array.from({ length: 46 }, (_, i) => String(45001 + 2 * i))
+    expect(groupFromHash(groupHash(all), all.map((fips) => ({ properties: { fips } })))).toEqual(all)
+  })
+  it('ignores unknown counties and malformed links', () => {
+    expect(groupFromHash('#group=45019.99999.<img>.45019', feats)).toEqual(['45019'])
+    expect(groupFromHash('#group=99999', feats)).toBeNull()
+    expect(groupFromHash('#county=45019', feats)).toBeNull()
+    expect(groupFromHash('#group=45019', null)).toBeNull()
+    expect(groupHash(['x', null])).toBe('')
+    expect(groupHash(undefined)).toBe('')
   })
 })

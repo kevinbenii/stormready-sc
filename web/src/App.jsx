@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -94,6 +94,7 @@ export default function App() {
 
   // Share links: #county=<FIPS>&storm=<id> opens that county and storm track; picking either
   // updates the address bar. Writing waits until the link has been read once (hashReady).
+  // #group=<FIPS>.<FIPS> opens the Ranking tab with those counties ticked; a group is only shared on request.
   const [hashReady, setHashReady] = useState(false)
   const [copiedFor, setCopiedFor] = useState('')
   useEffect(() => {
@@ -101,6 +102,8 @@ export default function App() {
     const fromHash = () => {
       const c = countyFromHash(window.location.hash, counties.features)
       if (c) { setSelected(c); setTab('county') }
+      const g = groupFromHash(window.location.hash, counties.features)
+      if (g) { setGroup(g); setTab('rank') }
       const s = stormFromHash(window.location.hash, storms)
       if (s !== null) setStormId(s)
       setHashReady(true)
@@ -438,6 +441,8 @@ export default function App() {
   )
 }
 
+const linkToGroup = (group) => window.location.href.split('#')[0] + groupHash(group)
+
 function RankTable({ features, onPick, group, setGroup }) {
   const [sortBy, setSortBy] = useState('risk_prob')
   const [tier, setTier] = useState('')
@@ -479,12 +484,21 @@ function RankTable({ features, onPick, group, setGroup }) {
           </table>
         </div>
       )}
-      <GroupSummary picked={picked} onClear={() => setGroup([])} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} />
+      <GroupSummary key={group.join('.')} picked={picked} link={linkToGroup(group)} onClear={() => setGroup([])} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} />
     </div>
   )
 }
 
-function GroupSummary({ picked, onClear, onDownload }) {
+function GroupSummary({ picked, link, onClear, onDownload }) {
+  const [linkState, setLinkState] = useState('') // '' | 'copied' | 'manual' (clipboard blocked: show the link instead)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setLinkState('copied')
+    } catch {
+      setLinkState('manual')
+    }
+  }
   return (
     <section className="sr-group" aria-labelledby="sr-group-title">
       <h3 id="sr-group-title">Your county group</h3>
@@ -505,8 +519,15 @@ function GroupSummary({ picked, onClear, onDownload }) {
       {picked && (
         <div className="sr-group__actions">
           <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={onDownload}>Download this group (CSV)</button>
+          <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={copy}>{linkState === 'copied' ? 'Link copied' : 'Copy link to this group'}</button>
           <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={onClear}>Clear group</button>
         </div>
+      )}
+      <span className="sr-sr-only" role="status">{linkState === 'copied' ? 'Link to this county group copied' : ''}</span>
+      {linkState === 'manual' && (
+        <label className="kb-field sr-group__link">Copy this link
+          <input className="kb-input" type="text" readOnly value={link} onFocus={(e) => e.target.select()} />
+        </label>
       )}
     </section>
   )
