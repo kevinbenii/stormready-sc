@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv, groupReportRows } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -459,5 +459,24 @@ describe('county group links', () => {
     expect(groupFromHash('#group=45019', null)).toBeNull()
     expect(groupHash(['x', null])).toBe('')
     expect(groupHash(undefined)).toBe('')
+  })
+})
+
+describe('groupReportRows', () => {
+  const feats = [
+    { properties: { fips: '1', name: 'Beta', risk_tier: 'High', risk_prob: 0.6, population: 100, exp_decl_decade: 2, dist_coast_km: 40, hu_storms_100km: 7, max_wind_100km_kt: 120 } },
+    { properties: { fips: '2', name: 'Alpha', risk_tier: 'Very high', risk_prob: 0.9, population: 300 } },
+    { properties: { fips: '3', name: 'Gamma', risk_tier: 'Low', risk_prob: 0.1, population: 50 } },
+    { properties: null },
+  ]
+  it('keeps the statewide rank and sorts highest risk first', () => {
+    const rows = groupReportRows(feats, ['3', '1', '1', 'nope'])
+    expect(rows.map((r) => [r.name, r.rank])).toEqual([['Beta', 2], ['Gamma', 3]])
+    expect(rows[0]).toMatchObject({ coastKm: 40, hurricanes: 7, maxWindKt: 120, population: 100 })
+  })
+  it('marks missing values as null and ignores bad input', () => {
+    expect(groupReportRows(feats, ['2'])[0]).toMatchObject({ coastKm: null, hurricanes: null, maxWindKt: null })
+    expect(groupReportRows(feats, null)).toEqual([])
+    expect(groupReportRows(undefined, ['1'])).toEqual([])
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, groupReportRows, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -78,7 +78,7 @@ export default function App() {
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     )
   }
-  // Which printable report the print stylesheet shows: the picked county, or the statewide summary.
+  // Which printable report the print stylesheet shows: the picked county, the statewide summary, or the county group.
   const [printMode, setPrintMode] = useState('county')
   const [printRequest, setPrintRequest] = useState(0)
   useEffect(() => {
@@ -376,7 +376,7 @@ export default function App() {
               </div>
             )}
 
-            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} group={group} setGroup={setGroup} />}
+            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} group={group} setGroup={setGroup} onPrintGroup={() => printReport('group')} />}
 
             {tab === 'shelters' && (
               <div className="kb-card kb-card--pad-sm kb-stack">
@@ -435,6 +435,7 @@ export default function App() {
       </div>
       {selected && counties && metrics && <CountyReport county={selected} counties={counties} metrics={metrics} />}
       {counties && metrics && <StatewideReport counties={counties} metrics={metrics} />}
+      {counties && metrics && group.length > 0 && <GroupReport group={group} counties={counties} metrics={metrics} />}
       <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
         note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
     </div>
@@ -443,7 +444,7 @@ export default function App() {
 
 const linkToGroup = (group) => window.location.href.split('#')[0] + groupHash(group)
 
-function RankTable({ features, onPick, group, setGroup }) {
+function RankTable({ features, onPick, group, setGroup, onPrintGroup }) {
   const [sortBy, setSortBy] = useState('risk_prob')
   const [tier, setTier] = useState('')
   const rows = useMemo(() => rankCounties(features, { sortBy, tier }), [features, sortBy, tier])
@@ -484,12 +485,12 @@ function RankTable({ features, onPick, group, setGroup }) {
           </table>
         </div>
       )}
-      <GroupSummary key={group.join('.')} picked={picked} link={linkToGroup(group)} onClear={() => setGroup([])} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} />
+      <GroupSummary key={group.join('.')} picked={picked} link={linkToGroup(group)} onClear={() => setGroup([])} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} onPrint={onPrintGroup} />
     </div>
   )
 }
 
-function GroupSummary({ picked, link, onClear, onDownload }) {
+function GroupSummary({ picked, link, onClear, onDownload, onPrint }) {
   const [linkState, setLinkState] = useState('') // '' | 'copied' | 'manual' (clipboard blocked: show the link instead)
   const copy = async () => {
     try {
@@ -519,6 +520,7 @@ function GroupSummary({ picked, link, onClear, onDownload }) {
       {picked && (
         <div className="sr-group__actions">
           <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={onDownload}>Download this group (CSV)</button>
+          <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={onPrint}>Print or save group report (PDF)</button>
           <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={copy}>{linkState === 'copied' ? 'Link copied' : 'Copy link to this group'}</button>
           <button type="button" className="kb-btn kb-btn--ghost kb-btn--sm" onClick={onClear}>Clear group</button>
         </div>
@@ -687,7 +689,6 @@ function Legend({ colorBy }) {
 /** One-page printable county report. Hidden on screen; the print stylesheet shows only this. */
 function CountyReport({ county, counties, metrics }) {
   const stats = countyReportStats(county.fips, counties.features)
-  const m = metrics?.cv?.[metrics?.primary_model]?.all_counties
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   return (
     <article className="sr-report sr-report--county" aria-hidden="true">
@@ -729,16 +730,7 @@ function CountyReport({ county, counties, metrics }) {
           <tbody>{county.top_storms.map((s) => <tr key={s.name + s.year}><td>{s.name}</td><td>{s.year}</td><td>{s.wind_kt} kt</td><td>{s.km} km</td></tr>)}</tbody>
         </table>
       )}
-      <h2>About the model</h2>
-      <p>
-        Logistic regression on NOAA HURDAT2 storm exposure, distance to coast and population, labelled with FEMA disaster history
-        and validated leave-states-out{m ? ` (ROC-AUC ${m.roc_auc.toFixed(2)}, Brier ${m.brier.toFixed(3)})` : ''}. It scores long-run
-        burden, not a specific storm, and under-weights inland rainfall flooding such as Helene in 2024.
-      </p>
-      <footer className="sr-report__foot">
-        Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning aid, not an evacuation order or official forecast;
-        provided as is, without warranty. In an emergency follow SCEMD and local officials. kevinbenii.github.io/stormready-sc
-      </footer>
+      <ReportNotes metrics={metrics} />
     </article>
   )
 }
@@ -776,6 +768,59 @@ function StatewideReport({ counties, metrics }) {
           ))}
         </tbody>
       </table>
+      <ReportNotes metrics={metrics} />
+    </article>
+  )
+}
+
+/** Printable report for the counties ticked in the Ranking tab. Hidden on screen. */
+function GroupReport({ group, counties, metrics }) {
+  const g = groupStats(counties.features, group)
+  if (!g) return null
+  const rows = groupReportRows(counties.features, group)
+  const noun = g.counties === 1 ? 'county' : 'counties'
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  const cell = (v, unit = '') => (v == null ? '—' : `${fmt(v)}${unit}`)
+  return (
+    <article className="sr-report sr-report--group" aria-hidden="true">
+      <header className="sr-report__head">
+        <div>
+          <p className="sr-report__kicker">StormReady SC · County group hurricane risk report</p>
+          <h1>{g.counties} South Carolina {noun}</h1>
+        </div>
+        <p className="sr-report__date">Generated {today}</p>
+      </header>
+      <section className="sr-report__summary">
+        <div><span>Residents</span><b>{fmt(g.population)}</b></div>
+        <div><span>Share of SC residents</span><b>{(g.stateShare * 100).toFixed(1)}%</b></div>
+        <div><span>Highest risk</span><b>{g.highest.name}</b></div>
+        <div><span>Its statewide rank</span><b>{rows[0].rank} of {counties.features.length}</b></div>
+      </section>
+      <h2>Residents by risk tier</h2>
+      <table>
+        <thead><tr><th>Tier</th><th>Counties</th><th>Residents</th><th>Share of the group</th></tr></thead>
+        <tbody>{g.tiers.map((t) => <tr key={t.tier}><td>{t.tier}</td><td>{t.counties}</td><td>{fmt(t.population)}</td><td>{pct(t.share)}</td></tr>)}</tbody>
+      </table>
+      <h2>Counties in this group, highest risk first</h2>
+      <table className="sr-report__ranked">
+        <thead><tr><th>County</th><th>SC rank</th><th>Tier</th><th>Probability</th><th>Population</th><th>To coast</th><th>Hurricanes within 100 km</th><th>Strongest wind</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.fips}><td>{r.name}</td><td>{r.rank}</td><td>{r.tier}</td><td>{pct(r.prob)}</td><td>{fmt(r.population)}</td><td>{cell(r.coastKm, ' km')}</td><td>{cell(r.hurricanes)}</td><td>{cell(r.maxWindKt, ' kt')}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Each county keeps its own score. The group has no combined probability, because one storm can reach several counties at once.</p>
+      <ReportNotes metrics={metrics} />
+    </article>
+  )
+}
+
+/** Model note and data credit that close every printed report. */
+function ReportNotes({ metrics }) {
+  const m = metrics?.cv?.[metrics?.primary_model]?.all_counties
+  return (
+    <>
       <h2>About the model</h2>
       <p>
         Logistic regression on NOAA HURDAT2 storm exposure, distance to coast and population, labelled with FEMA disaster history
@@ -786,6 +831,6 @@ function StatewideReport({ counties, metrics }) {
         Data: NOAA NHC HURDAT2, FEMA OpenFEMA, US Census. Educational planning aid, not an evacuation order or official forecast;
         provided as is, without warranty. In an emergency follow SCEMD and local officials. kevinbenii.github.io/stormready-sc
       </footer>
-    </article>
+    </>
   )
 }

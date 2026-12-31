@@ -523,3 +523,18 @@ export function groupCsv(features, fipsList) {
   const picked = (Array.isArray(features) ? features : []).filter((f) => f?.properties && wanted.has(f.properties.fips))
   return picked.length ? countiesToCsv(picked) : null
 }
+
+/**
+ * Rows for the printable group report: the picked counties, highest model probability first,
+ * each with its rank among all counties in the state. Empty when nothing valid is picked.
+ */
+export function groupReportRows(features, fipsList) {
+  const wanted = new Set(Array.isArray(fipsList) ? fipsList : [])
+  const byFips = new Map((Array.isArray(features) ? features : []).map((f) => f?.properties).filter(Boolean).map((p) => [p.fips, p]))
+  return statewideReportStats(features).ranked
+    .filter((r) => wanted.has(r.fips))
+    .map((r) => {
+      const p = byFips.get(r.fips)
+      return { ...r, coastKm: p.dist_coast_km ?? null, hurricanes: p.hu_storms_100km ?? null, maxWindKt: p.max_wind_100km_kt ?? null }
+    })
+}
