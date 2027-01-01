@@ -156,10 +156,19 @@ export function shareHash(fips, stormId, defaultStorm) {
   return parts.length ? `#${parts.join('&')}` : ''
 }
 
-/** Hash for a county group share link, like "#group=45013.45019". Empty when no valid county is in it. */
-export function groupHash(fipsList) {
+export const GROUP_NAME_MAX = 60
+
+/** A visitor's name for their county group: one line, no control or invisible characters, at most 60 characters. */
+export function cleanGroupName(value) {
+  const text = String(value ?? '').replace(/\s+/g, ' ').replace(/\p{C}/gu, '').trim()
+  return Array.from(text).slice(0, GROUP_NAME_MAX).join('').trim()
+}
+
+/** Hash for a county group share link, like "#group=45013.45019&name=Coast%20offices". Empty when no valid county is in it. */
+export function groupHash(fipsList, name = '') {
   const ok = [...new Set(Array.isArray(fipsList) ? fipsList : [])].filter((f) => /^\d{5}$/.test(String(f)))
-  return ok.length ? `#group=${ok.join('.')}` : ''
+  const label = cleanGroupName(name)
+  return ok.length ? `#group=${ok.join('.')}${label ? `&name=${encodeURIComponent(label)}` : ''}` : ''
 }
 
 /**
@@ -173,6 +182,17 @@ export function groupFromHash(hash, features) {
   const known = new Set(features.map((f) => f?.properties?.fips).filter(Boolean))
   const list = [...new Set(part.slice(6).split('.'))].filter((f) => /^\d{5}$/.test(f) && known.has(f))
   return list.length ? list : null
+}
+
+/** The group's name from a group link, cleaned. Empty when there is none or it is not valid. */
+export function groupNameFromHash(hash) {
+  const part = String(hash ?? '').slice(0, 2000).replace(/^#/, '').split('&').find((p) => p.startsWith('name='))
+  if (!part) return ''
+  try {
+    return cleanGroupName(decodeURIComponent(part.slice(5)))
+  } catch {
+    return ''
+  }
 }
 
 const TIER_ORDER = ['Very high', 'High', 'Moderate', 'Low']

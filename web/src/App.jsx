@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Polyline, CircleMarker, Circle, Tooltip, ZoomControl, useMapEvents } from 'react-leaflet'
 import { KbHeader, KbFooter } from './kb/KbChrome.jsx'
-import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, groupReportRows, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
+import { TIER_COLORS, decadeColor, windColor, sheltersWithin, escapeHtml, countiesToCsv, countyReportStats, countyFromHash, stormFromHash, shareHash, groupHash, groupFromHash, groupNameFromHash, cleanGroupName, GROUP_NAME_MAX, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, RANK_SORTS, groupStats, groupCsv, groupReportRows, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv } from './geo.js'
 
 const DATA = `${import.meta.env.BASE_URL}data`
 const SC_BOUNDS = [[32.03, -83.36], [35.22, -78.54]]
@@ -55,6 +55,7 @@ export default function App() {
   const [radius, setRadius] = useState(40)
   const [tab, setTab] = useState('county')
   const [group, setGroup] = useState([]) // counties ticked in the Ranking tab; kept here so opening a county does not clear them
+  const [groupName, setGroupName] = useState('') // as typed; cleaned wherever it is shown or shared
   const [copied, setCopied] = useState(false)
   const [compareFips, setCompareFips] = useState('')
   const [locStatus, setLocStatus] = useState('')
@@ -103,7 +104,7 @@ export default function App() {
       const c = countyFromHash(window.location.hash, counties.features)
       if (c) { setSelected(c); setTab('county') }
       const g = groupFromHash(window.location.hash, counties.features)
-      if (g) { setGroup(g); setTab('rank') }
+      if (g) { setGroup(g); setGroupName(groupNameFromHash(window.location.hash)); setTab('rank') }
       const s = stormFromHash(window.location.hash, storms)
       if (s !== null) setStormId(s)
       setHashReady(true)
@@ -376,7 +377,7 @@ export default function App() {
               </div>
             )}
 
-            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} group={group} setGroup={setGroup} onPrintGroup={() => printReport('group')} />}
+            {tab === 'rank' && counties && <RankTable features={counties.features} onPick={pickCounty} group={group} setGroup={setGroup} groupName={groupName} setGroupName={setGroupName} onPrintGroup={() => printReport('group')} />}
 
             {tab === 'shelters' && (
               <div className="kb-card kb-card--pad-sm kb-stack">
@@ -435,16 +436,16 @@ export default function App() {
       </div>
       {selected && counties && metrics && <CountyReport county={selected} counties={counties} metrics={metrics} />}
       {counties && metrics && <StatewideReport counties={counties} metrics={metrics} />}
-      {counties && metrics && group.length > 0 && <GroupReport group={group} counties={counties} metrics={metrics} />}
+      {counties && metrics && group.length > 0 && <GroupReport group={group} name={cleanGroupName(groupName)} counties={counties} metrics={metrics} />}
       <KbFooter project="stormready" legalHref="https://github.com/kevinbenii/stormready-sc/blob/main/LEGAL.md"
         note="GIS + ML hurricane risk model and shelter finder. Python, scikit-learn, SQL, React and Leaflet." />
     </div>
   )
 }
 
-const linkToGroup = (group) => window.location.href.split('#')[0] + groupHash(group)
+const linkToGroup = (group, name) => window.location.href.split('#')[0] + groupHash(group, name)
 
-function RankTable({ features, onPick, group, setGroup, onPrintGroup }) {
+function RankTable({ features, onPick, group, setGroup, groupName, setGroupName, onPrintGroup }) {
   const [sortBy, setSortBy] = useState('risk_prob')
   const [tier, setTier] = useState('')
   const rows = useMemo(() => rankCounties(features, { sortBy, tier }), [features, sortBy, tier])
@@ -485,12 +486,12 @@ function RankTable({ features, onPick, group, setGroup, onPrintGroup }) {
           </table>
         </div>
       )}
-      <GroupSummary key={group.join('.')} picked={picked} link={linkToGroup(group)} onClear={() => setGroup([])} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} onPrint={onPrintGroup} />
+      <GroupSummary key={group.join('.')} picked={picked} link={linkToGroup(group, groupName)} name={groupName} onName={setGroupName} onClear={() => { setGroup([]); setGroupName('') }} onDownload={() => downloadText(groupCsv(features, group), 'stormready-sc-my-counties.csv')} onPrint={onPrintGroup} />
     </div>
   )
 }
 
-function GroupSummary({ picked, link, onClear, onDownload, onPrint }) {
+function GroupSummary({ picked, link, name, onName, onClear, onDownload, onPrint }) {
   const [linkState, setLinkState] = useState('') // '' | 'copied' | 'manual' (clipboard blocked: show the link instead)
   const copy = async () => {
     try {
@@ -517,6 +518,12 @@ function GroupSummary({ picked, link, onClear, onDownload, onPrint }) {
           </>
         )}
       </div>
+      {picked && (
+        <label className="kb-field sr-group__name">Name this group (optional)
+          <input className="kb-input" type="text" value={name} maxLength={GROUP_NAME_MAX} autoComplete="off" placeholder="Lowcountry offices" aria-describedby="sr-group-name-hint" onChange={(e) => { onName(e.target.value); setLinkState('') }} />
+          <span id="sr-group-name-hint" className="sr-hint">Shown on the printed report and included in the link you copy.</span>
+        </label>
+      )}
       {picked && (
         <div className="sr-group__actions">
           <button type="button" className="kb-btn kb-btn--secondary kb-btn--sm" onClick={onDownload}>Download this group (CSV)</button>
@@ -774,7 +781,7 @@ function StatewideReport({ counties, metrics }) {
 }
 
 /** Printable report for the counties ticked in the Ranking tab. Hidden on screen. */
-function GroupReport({ group, counties, metrics }) {
+function GroupReport({ group, name, counties, metrics }) {
   const g = groupStats(counties.features, group)
   if (!g) return null
   const rows = groupReportRows(counties.features, group)
@@ -786,7 +793,8 @@ function GroupReport({ group, counties, metrics }) {
       <header className="sr-report__head">
         <div>
           <p className="sr-report__kicker">StormReady SC · County group hurricane risk report</p>
-          <h1>{g.counties} South Carolina {noun}</h1>
+          <h1>{name || `${g.counties} South Carolina ${noun}`}</h1>
+          {name && <p>{g.counties} South Carolina {noun}</p>}
         </div>
         <p className="sr-report__date">Generated {today}</p>
       </header>

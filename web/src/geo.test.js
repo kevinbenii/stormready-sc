@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, groupHash, groupFromHash, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv, groupReportRows } from './geo.js'
+import { haversineKm, sheltersWithin, windColor, escapeHtml, countiesToCsv, csvCell, countyReportStats, countyFromHash, countyHash, parseShareHash, stormFromHash, shareHash, groupHash, groupFromHash, groupNameFromHash, cleanGroupName, statewideReportStats, countyOptions, compareCounties, locationPoint, coefficientRows, stormCategory, stormSummary, stormResidents, stormCountiesCsv, stormFileSlug, rankCounties, stormsByDecade, stormsByMonth, stormsNear, stormFrequency, countyStormsCsv, groupStats, groupCsv, groupReportRows } from './geo.js'
 
 describe('haversineKm', () => {
   it('Columbia to Charleston is about 170 km (straight line)', () => {
@@ -478,5 +478,26 @@ describe('groupReportRows', () => {
     expect(groupReportRows(feats, ['2'])[0]).toMatchObject({ coastKm: null, hurricanes: null, maxWindKt: null })
     expect(groupReportRows(feats, null)).toEqual([])
     expect(groupReportRows(undefined, ['1'])).toEqual([])
+  })
+})
+
+describe('county group names', () => {
+  const feats = [{ properties: { fips: '45013' } }]
+  it('round-trips a name next to the counties', () => {
+    const hash = groupHash(['45013'], '  Coast & inland #1  ')
+    expect(hash).toBe('#group=45013&name=Coast%20%26%20inland%20%231')
+    expect(groupNameFromHash(hash)).toBe('Coast & inland #1')
+    expect(groupFromHash(hash, feats)).toEqual(['45013'])
+    expect(groupHash(['45013'], '   ')).toBe('#group=45013')
+    expect(groupHash([], 'Coast')).toBe('')
+  })
+  it('cleans names and survives broken links', () => {
+    expect(cleanGroupName('a\n\tb\u0000\u202ec')).toBe('a bc')
+    expect(Array.from(cleanGroupName('\u{1F300}'.repeat(80)))).toHaveLength(60)
+    expect(groupNameFromHash(groupHash(['45013'], '\u{1F300}'.repeat(80)))).toBe('\u{1F300}'.repeat(60))
+    expect(groupHash(['45013'], 'x\ud800')).toBe('#group=45013&name=x')
+    expect(groupNameFromHash('#group=45013&name=%E0%A4%A')).toBe('')
+    expect(groupNameFromHash('#group=45013')).toBe('')
+    expect(groupNameFromHash(undefined)).toBe('')
   })
 })

@@ -146,6 +146,7 @@ body { background: var(--kb-bg); }
 .sr-group h3 { margin: 0 0 4px; font-size: 1rem; }
 .sr-group p { margin: 0 0 6px; }
 .sr-group ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.sr-group__name { margin-top: 8px; }
 .sr-group__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* Storms by decade in the county card */
